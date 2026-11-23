@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "command": "python3 .brain/runtime/brain_hook.py --harness cursor --event pre_tool --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+        "timeout": 35,
+        "failClosed": true
+      }
+    ],
+    "beforeSubmitPrompt": [
+      {
+        "command": "python3 .brain/runtime/brain_hook.py --harness cursor --event prompt_submit --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+        "timeout": 35
+      }
+    ],
+    "sessionStart": [
+      {
+        "command": "python3 .brain/runtime/brain_hook.py --harness cursor --event session_start --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+        "timeout": 35
+      }
+    ],
+    "postToolUse": [
+      {
+        "command": "python3 .brain/runtime/brain_hook.py --harness cursor --event post_tool --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+        "timeout": 35
+      }
+    ],
+    "stop": [
+      {
+        "command": "python3 .brain/runtime/brain_hook.py --harness cursor --event stop --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+        "timeout": 35,
+        "loop_limit": 5
+      }
+    ],
+    "sessionEnd": [
+      {
+        "command": "python3 .brain/runtime/brain_hook.py --harness cursor --event session_end --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+        "timeout": 35
+      }
+    ]
+  }
+}

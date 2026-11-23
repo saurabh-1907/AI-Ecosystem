@@ -1,0 +1,15 @@
+servers:
+  github:
+    description: GitHub issues, PRs and code search
+    transport: http
+    url: https://api.githubcopilot.com/mcp/
+    bearer_token_env: GITHUB_TOKEN
+    tools:
+      exclude: [delete_repository]
+  postgres-readonly:
+    description: read-only replica for schema questions
+    transport: stdio
+    command: npx
+    args: ["-y", "@modelcontextprotocol/server-postgres"]
+    env:
+      DATABASE_URL: ${READONLY_DATABASE_URL}

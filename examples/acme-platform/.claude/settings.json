@@ -1,0 +1,95 @@
+{
+  "model": "sonnet",
+  "permissions": {
+    "deny": [
+      "mcp__github__delete_repository",
+      "Read(.env)",
+      "Edit(.env)",
+      "Read(.env.*)",
+      "Edit(.env.*)",
+      "Read(**/*.pem)",
+      "Edit(**/*.pem)",
+      "Read(**/*.key)",
+      "Edit(**/*.key)",
+      "Read(**/id_rsa*)",
+      "Edit(**/id_rsa*)",
+      "Read(secrets/**)",
+      "Edit(secrets/**)"
+    ]
+  },
+  "enabledMcpjsonServers": [
+    "brain",
+    "github",
+    "postgres-readonly"
+  ],
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.brain/runtime/brain_hook.py\" --harness claude --event pre_tool --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+            "timeout": 35
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.brain/runtime/brain_hook.py\" --harness claude --event prompt_submit --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+            "timeout": 35
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.brain/runtime/brain_hook.py\" --harness claude --event session_start --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+            "timeout": 35
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.brain/runtime/brain_hook.py\" --harness claude --event post_tool --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+            "timeout": 35
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.brain/runtime/brain_hook.py\" --harness claude --event stop --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+            "timeout": 35
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.brain/runtime/brain_hook.py\" --harness claude --event session_end --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+            "timeout": 35
+          }
+        ]
+      }
+    ]
+  }
+}

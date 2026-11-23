@@ -1,0 +1,10 @@
+# Repository additions on top of the locked org policy.
+policy:
+  shell:
+    deny:
+      - pattern: '\bpsql\b.*\b(prod|production)\b'
+        reason: no direct production database sessions; use the read-only MCP server
+  paths:
+    readonly: ['migrations/applied/**']
+  mcp:
+    allow: [github, postgres-readonly]

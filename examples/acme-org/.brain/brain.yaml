@@ -1,0 +1,32 @@
+version: 1
+name: acme-org
+description: Acme Corp organisation-wide brain. Every repository extends this; its guardrails cannot be removed downstream.
+models:
+  default: smart
+  profiles:
+    smart:
+      description: everyday coding and review
+      claude: sonnet
+      codex: gpt-6.2-sol
+      gemini: gemini-3-pro-preview
+      cursor: claude-sonnet-5-5
+      opencode: anthropic/claude-sonnet-5-5
+      gateway: anthropic/claude-sonnet-5-5
+    deep:
+      description: hardest reasoning (architecture, security review)
+      claude: opus
+      codex: {model: gpt-6.2-sol, effort: xhigh}
+      gemini: gemini-3-pro-preview
+      opencode: anthropic/claude-opus-5-5
+      gateway: anthropic/claude-opus-5-5
+    fast:
+      description: cheap scans, summaries, triage
+      claude: haiku
+      codex: gpt-6-luna
+      gemini: gemini-3-flash-preview
+      opencode: openai/gpt-6-luna
+      gateway: openai/gpt-6-luna
+    local:
+      description: self-hosted open-weight model for regulated code (never leaves the VPC)
+      opencode: vllm/qwen3-coder
+      gateway: {model: hosted_vllm/Qwen/Qwen3-Coder-480B-A35B-Instruct, api_base: "http://vllm.internal:8000/v1"}

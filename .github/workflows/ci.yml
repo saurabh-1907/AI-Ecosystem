@@ -1,0 +1,44 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e '.[dev]'
+      - run: pytest -q
+
+  hook-runtime-py38:
+    # The vendored hook runtime must run on old enterprise images with only a system Python.
+    runs-on: ubuntu-latest
+    container: python:3.8-slim
+    steps:
+      - uses: actions/checkout@v4
+      - name: Runtime smoke test (stdlib only)
+        run: |
+          cd examples/acme-platform
+          SHA=$(python3 -c "import json;print(json.load(open('.brain/brain.lock.json'))['digest'])")
+          OUT=$(echo '{"tool_name":"Bash","tool_input":{"command":"rm -rf /"}}' | python3 .brain/runtime/brain_hook.py --harness claude --event pre_tool --sha256 "$SHA")
+          echo "$OUT"
+          echo "$OUT" | grep -q '"permissionDecision": "deny"'
+
+  brain-drift:
+    # Generated harness files must always match .brain/ (nobody hand-edits CLAUDE.md, .codex/, ...).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - run: brain --root examples/acme-platform check

@@ -1,0 +1,20 @@
+hooks:
+  - name: policy                 # org + repo guardrails, every harness
+    event: [pre_tool, prompt_submit]
+    run: builtin:policy
+  - name: context                # pinned memory + skills catalogue at session start
+    event: session_start
+    run: builtin:context
+  - name: migration-check        # one canonical script, works in every harness
+    event: post_tool
+    tools: [edit]
+    run: python3 .brain/hooks/migration_guard.py
+    timeout: 20
+  - name: legacy-bash-logger     # an unchanged Claude Code hook script, run everywhere in compat mode
+    event: pre_tool
+    tools: [shell]
+    run: python3 .brain/hooks/claude_bash_logger.py
+    compat: claude
+  - name: audit                  # one audit trail regardless of vendor
+    event: [session_start, prompt_submit, pre_tool, post_tool, stop, session_end]
+    run: builtin:audit

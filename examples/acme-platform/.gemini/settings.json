@@ -1,0 +1,120 @@
+{
+  "context": {
+    "fileName": [
+      "AGENTS.md"
+    ]
+  },
+  "model": {
+    "name": "gemini-3-pro-preview"
+  },
+  "mcpServers": {
+    "brain": {
+      "command": "brain",
+      "args": [
+        "mcp"
+      ]
+    },
+    "github": {
+      "httpUrl": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer ${GITHUB_TOKEN}"
+      },
+      "excludeTools": [
+        "delete_repository"
+      ]
+    },
+    "postgres-readonly": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-postgres"
+      ],
+      "env": {
+        "DATABASE_URL": "${READONLY_DATABASE_URL}"
+      }
+    }
+  },
+  "mcp": {
+    "allowed": [
+      "brain",
+      "github",
+      "postgres-readonly"
+    ]
+  },
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "name": "enterprise-brain-pre-tool",
+            "type": "command",
+            "command": "python3 \"$GEMINI_PROJECT_DIR/.brain/runtime/brain_hook.py\" --harness gemini --event pre_tool --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+            "timeout": 35000
+          }
+        ]
+      }
+    ],
+    "BeforeAgent": [
+      {
+        "hooks": [
+          {
+            "name": "enterprise-brain-prompt-submit",
+            "type": "command",
+            "command": "python3 \"$GEMINI_PROJECT_DIR/.brain/runtime/brain_hook.py\" --harness gemini --event prompt_submit --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+            "timeout": 35000
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "name": "enterprise-brain-session-start",
+            "type": "command",
+            "command": "python3 \"$GEMINI_PROJECT_DIR/.brain/runtime/brain_hook.py\" --harness gemini --event session_start --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+            "timeout": 35000
+          }
+        ]
+      }
+    ],
+    "AfterTool": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "name": "enterprise-brain-post-tool",
+            "type": "command",
+            "command": "python3 \"$GEMINI_PROJECT_DIR/.brain/runtime/brain_hook.py\" --harness gemini --event post_tool --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+            "timeout": 35000
+          }
+        ]
+      }
+    ],
+    "AfterAgent": [
+      {
+        "hooks": [
+          {
+            "name": "enterprise-brain-stop",
+            "type": "command",
+            "command": "python3 \"$GEMINI_PROJECT_DIR/.brain/runtime/brain_hook.py\" --harness gemini --event stop --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+            "timeout": 35000
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "name": "enterprise-brain-session-end",
+            "type": "command",
+            "command": "python3 \"$GEMINI_PROJECT_DIR/.brain/runtime/brain_hook.py\" --harness gemini --event session_end --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+            "timeout": 35000
+          }
+        ]
+      }
+    ]
+  }
+}

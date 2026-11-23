@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+# brain runtime state (never commit)
+.brain/audit/
+.brain/.index/
+examples/**/.brain/audit/
+examples/**/.brain/.index/

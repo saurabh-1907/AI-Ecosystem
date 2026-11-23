@@ -1,0 +1,8 @@
+version: 1
+name: acme-platform
+description: Acme payments platform (Python services + Postgres). Inherits the Acme organisation brain.
+extends: [../acme-org]
+targets: [claude, codex, gemini, cursor, opencode, gateway]
+runtime:
+  python: python3
+  brain_command: [brain]   # `pipx install enterprise-brain`; harnesses launch `brain mcp`

@@ -1,0 +1,203 @@
+{
+  "brain": "acme-platform",
+  "generator": "enterprise-brain 0.1.0",
+  "audit_dir": ".brain/audit",
+  "policy": {
+    "fail_closed": true,
+    "shell_deny": [
+      {
+        "pattern": "\\brm\\s+-[a-zA-Z]*r[a-zA-Z]*\\s+(/|~|\\$HOME)(\\s|$)",
+        "reason": "recursive delete of a root or home directory",
+        "locked": true
+      },
+      {
+        "pattern": "\\bgit\\s+push\\b.*(--force(?!-with-lease)|\\s-f\\b)",
+        "reason": "force-push rewrites shared history; use --force-with-lease on your own branch",
+        "locked": true
+      },
+      {
+        "pattern": "\\b(curl|wget)\\b[^|]*\\|\\s*(ba|z)?sh\\b",
+        "reason": "piping remote scripts into a shell",
+        "locked": true
+      },
+      {
+        "pattern": "\\bkubectl\\b.*\\b--context[= ]prod",
+        "reason": "direct production cluster access goes through the deploy pipeline",
+        "locked": true
+      },
+      {
+        "pattern": "\\bpsql\\b.*\\b(prod|production)\\b",
+        "reason": "no direct production database sessions; use the read-only MCP server",
+        "locked": false
+      }
+    ],
+    "shell_ask": [
+      {
+        "pattern": "\\bterraform\\s+(apply|destroy)\\b",
+        "reason": "infrastructure changes need a human approval",
+        "locked": true
+      },
+      {
+        "pattern": "\\b(npm|pnpm|yarn)\\s+publish\\b",
+        "reason": "publishing packages needs a human approval",
+        "locked": true
+      }
+    ],
+    "protected_paths": [
+      ".env",
+      ".env.*",
+      "**/*.pem",
+      "**/*.key",
+      "**/id_rsa*",
+      "secrets/**"
+    ],
+    "readonly_paths": [
+      "migrations/applied/**"
+    ],
+    "protect_generated": true,
+    "scan_prompts_for_secrets": true,
+    "secret_patterns": [
+      {
+        "pattern": "acme_live_[A-Za-z0-9]{24,}",
+        "reason": "Acme production API key",
+        "locked": true
+      }
+    ],
+    "mcp_allow": [
+      "github",
+      "postgres-readonly"
+    ]
+  },
+  "hooks": [
+    {
+      "name": "policy",
+      "events": [
+        "pre_tool",
+        "prompt_submit"
+      ],
+      "run": "builtin:policy",
+      "tools": null,
+      "timeout": 30,
+      "compat": "canonical",
+      "targets": null,
+      "origin": "local"
+    },
+    {
+      "name": "context",
+      "events": [
+        "session_start"
+      ],
+      "run": "builtin:context",
+      "tools": null,
+      "timeout": 30,
+      "compat": "canonical",
+      "targets": null,
+      "origin": "local"
+    },
+    {
+      "name": "migration-check",
+      "events": [
+        "post_tool"
+      ],
+      "run": "python3 .brain/hooks/migration_guard.py",
+      "tools": [
+        "edit"
+      ],
+      "timeout": 20,
+      "compat": "canonical",
+      "targets": null,
+      "origin": "local"
+    },
+    {
+      "name": "legacy-bash-logger",
+      "events": [
+        "pre_tool"
+      ],
+      "run": "python3 .brain/hooks/claude_bash_logger.py",
+      "tools": [
+        "shell"
+      ],
+      "timeout": 30,
+      "compat": "claude",
+      "targets": null,
+      "origin": "local"
+    },
+    {
+      "name": "audit",
+      "events": [
+        "session_start",
+        "prompt_submit",
+        "pre_tool",
+        "post_tool",
+        "stop",
+        "session_end"
+      ],
+      "run": "builtin:audit",
+      "tools": null,
+      "timeout": 30,
+      "compat": "canonical",
+      "targets": null,
+      "origin": "local"
+    }
+  ],
+  "generated": [
+    ".agents/skills/code-review/SKILL.md",
+    ".agents/skills/db-migration/SKILL.md",
+    ".agents/skills/db-migration/scripts/backfill_template.py",
+    ".agents/skills/db-migration/scripts/check_migration.py",
+    ".agents/skills/incident-postmortem/SKILL.md",
+    ".agents/skills/incident-postmortem/template.md",
+    ".agents/skills/release-notes/SKILL.md",
+    ".agents/skills/release-notes/agents/openai.yaml",
+    ".brain/runtime/brain_hook.py",
+    ".brain/runtime/bundle.json",
+    ".claude/agents/explorer-local.md",
+    ".claude/agents/reviewer.md",
+    ".claude/agents/test-runner.md",
+    ".claude/settings.json",
+    ".claude/skills/code-review/SKILL.md",
+    ".claude/skills/db-migration/SKILL.md",
+    ".claude/skills/db-migration/scripts/backfill_template.py",
+    ".claude/skills/db-migration/scripts/check_migration.py",
+    ".claude/skills/incident-postmortem/SKILL.md",
+    ".claude/skills/incident-postmortem/template.md",
+    ".claude/skills/release-notes/SKILL.md",
+    ".codex/agents/explorer-local.toml",
+    ".codex/agents/reviewer.toml",
+    ".codex/agents/test-runner.toml",
+    ".codex/config.toml",
+    ".codex/hooks.json",
+    ".cursor/agents/explorer-local.md",
+    ".cursor/agents/reviewer.md",
+    ".cursor/agents/test-runner.md",
+    ".cursor/commands/code-review.md",
+    ".cursor/commands/db-migration.md",
+    ".cursor/commands/incident-postmortem.md",
+    ".cursor/commands/release-notes.md",
+    ".cursor/hooks.json",
+    ".cursor/mcp.json",
+    ".gemini/agents/explorer-local.md",
+    ".gemini/agents/reviewer.md",
+    ".gemini/agents/test-runner.md",
+    ".gemini/commands/code-review.toml",
+    ".gemini/commands/db-migration.toml",
+    ".gemini/commands/incident-postmortem.toml",
+    ".gemini/commands/release-notes.toml",
+    ".gemini/settings.json",
+    ".mcp.json",
+    ".opencode/agents/explorer-local.md",
+    ".opencode/agents/reviewer.md",
+    ".opencode/agents/test-runner.md",
+    ".opencode/brain-overlay.md",
+    ".opencode/commands/code-review.md",
+    ".opencode/commands/db-migration.md",
+    ".opencode/commands/incident-postmortem.md",
+    ".opencode/commands/release-notes.md",
+    ".opencode/plugins/enterprise-brain.js",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "opencode.json",
+    ".brain/brain.lock.json"
+  ],
+  "context": "[Enterprise Brain: acme-platform] This workspace is governed by a portable enterprise brain; the same rules apply in every agent harness.\nSkills: incident-postmortem - Write a blameless incident postmortem in Acme's format. Use when the user asks for a postm; code-review - Review a diff or branch for correctness, security, money-handling and missing tests using ; db-migration - Plan and write a safe PostgreSQL schema migration using the expand/contract pattern. Use f; release-notes - Draft customer-facing release notes from merged changes since the last tag.\nOrganisational memory: call the `brain` MCP tools `memory_search` before decisions and `memory_write` to record new decisions, facts or lessons.\nPinned knowledge:\n- ADR-001 PostgreSQL is the default datastore: New services use PostgreSQL 16 (managed, multi-AZ). Introducing another datastore requires an ADR explaining why Postgres (including JSONB, pgvector or partitioning) does not fit. Rationale: one backup/restore story, one on-call skill set.\n- ADR-007 Idempotency keys on all write endpoints: Every POST/PUT/PATCH endpoint requires an `Idempotency-Key` header. Keys are stored for 24h in `idempotency_keys` (unique on `(merchant_id, key)`). Replays return the stored response. Reason: duplicate charges during retries in INC-2291."
+}
