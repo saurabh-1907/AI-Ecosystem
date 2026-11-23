@@ -10,7 +10,7 @@
     <dl class="kv"><dt>Slug</dt><dd class="mono">{{ auth.org.slug }}</dd><dt>MCP base URL</dt><dd class="mono small">{{ settings.base_url }}/mcp/{{ auth.org.slug }}/&lt;brain&gt;</dd></dl>
     <hr>
     <label class="check"><input type="checkbox" name="require_2fa" {{ 'checked' if auth.org.require_2fa }} {{ 'disabled' if auth.role != 'owner' }}>
-      <span>Require two-factor authentication for every member<div class="hint">Members without 2FA are sent to set it up before they can use the dashboard. SSO sign-ins count as the strong factor.{% if auth.role != 'owner' %} Only owners can change this.{% endif %}</div></span></label>
+      <span>Require two-factor authentication for every member<div class="hint">Members without 2FA are sent to set it up before they can use the dashboard.{% if settings.oidc_trust_idp_mfa %} SSO sign-ins count as the strong factor (OIDC_TRUST_IDP_MFA is on).{% endif %}{% if auth.role != 'owner' %} Only owners can change this.{% endif %}</div></span></label>
     {% if auth.role != 'owner' and auth.org.require_2fa %}<input type="hidden" name="require_2fa" value="on">{% endif %}
     <button class="btn btn-primary mt">Save</button>
   </form>

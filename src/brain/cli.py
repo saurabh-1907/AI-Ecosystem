@@ -295,9 +295,11 @@ def _cloud_request(url: str, token: str, method: str = "GET", data: bytes | None
     import urllib.error
     import urllib.request
 
-    req = urllib.request.Request(url, data=data, method=method, headers={"Authorization": f"Bearer {token}", "User-Agent": f"enterprise-brain/{__version__}", **(headers or {})})
+    if not (url.startswith("https://") or url.startswith(("http://localhost", "http://127.0.0.1"))):
+        raise SystemExit("refusing to send a token to a non-https URL")
+    req = urllib.request.Request(url, data=data, method=method, headers={"Authorization": f"Bearer {token}", "User-Agent": f"enterprise-brain/{__version__}", **(headers or {})})  # noqa: S310 # nosec B310 - scheme checked above
     try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
+        with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310 # nosec B310 - scheme checked above
             return resp.status, json.loads(resp.read() or b"{}")
     except urllib.error.HTTPError as exc:
         try:
@@ -344,7 +346,7 @@ def cmd_publish(args) -> int:
     source = {}
     for key, cmd in (("git_commit", ["git", "rev-parse", "HEAD"]), ("git_branch", ["git", "rev-parse", "--abbrev-ref", "HEAD"])):
         try:
-            source[key] = subprocess.run(cmd, cwd=brain.root, capture_output=True, text=True, timeout=5).stdout.strip()
+            source[key] = subprocess.run(cmd, cwd=brain.root, capture_output=True, text=True, timeout=5).stdout.strip()  # noqa: S603 - fixed argv
         except OSError:
             pass
     status, body = _cloud_request(f"{url}/api/v1/brains/{slug}/versions", token, "POST", archive,

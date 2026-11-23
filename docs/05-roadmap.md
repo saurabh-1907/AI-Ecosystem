@@ -17,10 +17,12 @@
 * [x] Hosted MCP per brain, with agent memory proposals reviewed by admins and `brain memory pull`
 * [x] Cross-harness audit ingest and analytics; `brain publish` from CI
 * [x] Render blueprint, VPS stack with Caddy automatic HTTPS, Postgres-backed CI
+* [x] Hardening: Argon2id, encrypted TOTP seeds, DB-backed rate limits, zip-bomb-safe uploads, log redaction, Alembic migrations, daily housekeeping, hash-locked supply chain, CI security gates
 
 ## Next
 
-* [ ] **Alembic migrations** for the cloud schema (before the first post-launch schema change)
+* [ ] **Independent penetration test** before the first enterprise customer; fix findings
+* [ ] **Separate CLI distribution** (customer-facing wheel without the cloud code), served to authenticated customers
 * [ ] **SAML** through an IdP broker, SCIM user provisioning, audit retention settings in the UI
 * [ ] **Billing and plans** if Brain Cloud is offered as a public SaaS
 * [ ] **Live conformance CI:** a gated job that installs each CLI, runs a scripted session in headless mode (`claude -p`, `codex exec`, `gemini -p`, `cursor-agent -p`, `opencode run`) and asserts the guardrails fire. Needs API keys as CI secrets.

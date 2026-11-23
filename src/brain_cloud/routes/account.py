@@ -8,8 +8,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import security
-from ..models import Membership, Organization, User, WebSession, utcnow
-from ..web import Ctx, csrf_protect, get_db, log_security, redirect, render, require_user, settings_of
+from ..models import Membership, Organization, User, WebSession
+from ..web import Ctx, csrf_protect, get_db, log_security, redirect, render, require_user, set_totp_secret, settings_of, totp_secret
 
 router = APIRouter(prefix="/account")
 
@@ -20,8 +20,9 @@ def _page(request: Request, ctx: Ctx, db: Session, status: int = 200, **extra):
     orgs_requiring = db.scalars(select(Organization).join(Membership, Membership.org_id == Organization.id).where(Membership.user_id == user.id, Organization.require_2fa.is_(True))).all()
     data = {"user": user, "sessions": sessions, "current_id": ctx.session.id, "require_2fa": [o.name for o in orgs_requiring], "nav": "account"}
     if user.totp_secret and not user.totp_enabled:
-        uri = security.totp_uri(user.totp_secret, user.email, settings_of(request).site_name)
-        data["setup"] = {"secret": user.totp_secret, "qr": segno.make(uri, error="m").svg_data_uri(scale=5, dark="#0f172a", light="#ffffff")}
+        seed = totp_secret(request, user)
+        uri = security.totp_uri(seed, user.email, settings_of(request).site_name)
+        data["setup"] = {"secret": seed, "qr": segno.make(uri, error="m").svg_data_uri(scale=5, dark="#0f172a", light="#ffffff")}
     data.update(extra)
     resp = render(request, "app/account.html", data, status=status, auth=ctx)
     resp.headers["Cache-Control"] = "no-store"
@@ -45,7 +46,7 @@ def profile(request: Request, name: str = Form(""), ctx: Ctx = Depends(require_u
 def change_password(request: Request, current: str = Form(""), new: str = Form(""), ctx: Ctx = Depends(require_user), db: Session = Depends(get_db)):
     user = db.get(User, ctx.user.id)
     if user.password_hash and not security.verify_password(current, user.password_hash):
-        return _page(request, ctx, db, 400, password_error="Your current password is incorrect.")
+        return _page(request, ctx, db, 400, password_error="Your current password is incorrect.")  # noqa: S106 - a message, not a password
     problem = security.password_problem(new, user.email)
     if problem:
         return _page(request, ctx, db, 400, password_error=problem)
@@ -62,7 +63,7 @@ def twofa_start(request: Request, ctx: Ctx = Depends(require_user), db: Session 
     user = db.get(User, ctx.user.id)
     if user.totp_enabled:
         return redirect("/account", "Two-factor authentication is already on.")
-    user.totp_secret = security.new_totp_secret()
+    set_totp_secret(request, user, security.new_totp_secret())
     user.totp_last_counter = 0
     db.commit()
     return redirect("/account#2fa")
@@ -73,7 +74,7 @@ def twofa_confirm(request: Request, code: str = Form(""), ctx: Ctx = Depends(req
     user = db.get(User, ctx.user.id)
     if not user.totp_secret or user.totp_enabled:
         return redirect("/account")
-    counter = security.verify_totp(user.totp_secret, code, 0)
+    counter = security.verify_totp(totp_secret(request, user), code, 0)
     if counter is None:
         return _page(request, ctx, db, 400, twofa_error="That code didn't match. Make sure your phone's clock is correct and try the newest code.")
     codes = security.new_recovery_codes()
@@ -88,7 +89,7 @@ def twofa_confirm(request: Request, code: str = Form(""), ctx: Ctx = Depends(req
 @router.post("/2fa/recovery-codes", dependencies=[Depends(csrf_protect)])
 def regenerate_codes(request: Request, code: str = Form(""), ctx: Ctx = Depends(require_user), db: Session = Depends(get_db)):
     user = db.get(User, ctx.user.id)
-    counter = security.verify_totp(user.totp_secret or "", code, user.totp_last_counter) if user.totp_enabled else None
+    counter = security.verify_totp(totp_secret(request, user) or "", code, user.totp_last_counter) if user.totp_enabled else None
     if counter is None:
         return _page(request, ctx, db, 400, twofa_error="Enter a current code from your authenticator app to generate new recovery codes.")
     user.totp_last_counter = counter
@@ -106,11 +107,11 @@ def twofa_disable(request: Request, password: str = Form(""), code: str = Form("
     if required:
         return _page(request, ctx, db, 400, twofa_error=f"{required.name} requires two-factor authentication, so it can't be turned off.")
     pw_ok = security.verify_password(password, user.password_hash) if user.password_hash else True
-    counter = security.verify_totp(user.totp_secret or "", code, user.totp_last_counter)
+    counter = security.verify_totp(totp_secret(request, user) or "", code, user.totp_last_counter)
     if not pw_ok or counter is None:
         return _page(request, ctx, db, 400, twofa_error="Enter your password and a current authenticator code to turn off two-factor authentication.")
     user.totp_enabled = False
-    user.totp_secret = None
+    set_totp_secret(request, user, None)
     user.recovery_codes = []
     db.commit()
     log_security(db, request, "2fa_disabled", user)

@@ -4,7 +4,6 @@ password reset, invitations and OpenID Connect single sign-on."""
 from __future__ import annotations
 
 import base64
-import collections
 import datetime as dt
 import json
 import re
@@ -26,7 +25,9 @@ from ..web import (
     csrf_protect,
     get_db,
     load_session,
+    totp_secret,
     log_security,
+    rate_limited,
     redirect,
     render,
     safe_next,
@@ -39,19 +40,11 @@ EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$")
 LOCK_AFTER = 8
 LOCK_MINUTES = 15
 IP_FAILURES_PER_15MIN = 40
-_buckets: dict[str, collections.deque] = collections.defaultdict(collections.deque)
 
 
-def throttle(key: str, limit: int, per_seconds: int) -> bool:
-    """Process-local sliding window; returns True when the caller must be refused."""
-    now = time.time()
-    q = _buckets[key]
-    while q and q[0] < now - per_seconds:
-        q.popleft()
-    if len(q) >= limit:
-        return True
-    q.append(now)
-    return False
+def throttle(db: Session, key: str, limit: int, per_seconds: int) -> bool:
+    """Shared (database-backed) sliding window; True when the caller must be refused."""
+    return rate_limited(db, key, limit, per_seconds)
 
 
 def slugify(text: str) -> str:
@@ -88,7 +81,8 @@ def finish_login(request: Request, db: Session, user: User, method: str, next_ur
     user.failed_logins = 0
     user.locked_until = None
     db.commit()
-    pending = user.totp_enabled and method == "password"
+    # Local 2FA applies to SSO sign-ins too, unless the operator trusts the IdP to enforce MFA.
+    pending = user.totp_enabled and (method == "password" or not settings_of(request).oidc_trust_idp_mfa)
     token, ws = create_session(db, request, user, mfa_pending=pending, method=method)
     resp = redirect(f"/login/2fa?next={quote(next_url)}" if pending else next_url)
     set_session_cookie(request, resp, token)
@@ -110,7 +104,7 @@ def signup(request: Request, name: str = Form(""), email: str = Form(""), passwo
     values = {"name": name, "email": email, "org_name": org_name}
     if not signup_allowed(db, request):
         return render(request, "auth/signup.html", {"allowed": False, "values": values}, 403)
-    if throttle("signup:" + client_ip(request), 5, 3600):
+    if throttle(db, "signup:" + client_ip(request), 5, 3600):
         return render(request, "auth/signup.html", {"allowed": True, "values": values, "error": "Too many sign-ups from your network. Try again later."}, 429)
     email = email.strip().lower()
     error = None
@@ -166,6 +160,9 @@ def login(request: Request, email: str = Form(""), password: str = Form(""), nex
     ok = bool(user and user.is_active and pw_ok)
     db.add(LoginAttempt(email=email, ip=ip, success=ok))
     db.commit()
+    if ok and security.needs_rehash(user.password_hash):
+        user.password_hash = security.hash_password(password)  # transparent upgrade (e.g. scrypt -> Argon2id)
+        db.commit()
     if not ok:
         if user:
             user.failed_logins += 1
@@ -208,7 +205,7 @@ def twofa(request: Request, code: str = Form(""), next: str = Form("/app"), db: 
         clear_session_cookie(request, resp)
         return resp
     method = None
-    counter = security.verify_totp(user.totp_secret or "", code, user.totp_last_counter)
+    counter = security.verify_totp(totp_secret(request, user) or "", code, user.totp_last_counter)
     if counter is not None:
         user.totp_last_counter = counter
         method = "totp"
@@ -224,8 +221,9 @@ def twofa(request: Request, code: str = Form(""), next: str = Form("/app"), db: 
     org_id = ws.current_org_id
     db.delete(ws)  # rotate: the pre-2FA session token is never upgraded in place
     db.commit()
-    token, new_ws = create_session(db, request, user, mfa_pending=False, method="password+" + method, org_id=org_id)
-    log_security(db, request, "login", user, org_id, method="password+" + method, recovery_codes_left=len(user.recovery_codes or []))
+    first = ws.auth_method if ws.auth_method in ("password", "sso") else "password"
+    token, new_ws = create_session(db, request, user, mfa_pending=False, method=f"{first}+{method}", org_id=org_id)
+    log_security(db, request, "login", user, org_id, method=f"{first}+{method}", recovery_codes_left=len(user.recovery_codes or []))
     resp = redirect(safe_next(next), "Recovery code used. Generate new codes in your account settings." if method == "recovery_code" else None)
     set_session_cookie(request, resp, token)
     return resp
@@ -270,7 +268,7 @@ def resend_verification(request: Request, db: Session = Depends(get_db)):
     ws = load_session(request, db)
     if ws is None:
         return redirect("/login")
-    if throttle("verify:" + str(ws.user_id), 3, 3600):
+    if throttle(db, "verify:" + str(ws.user_id), 3, 3600):
         return redirect("/account", "Please wait before requesting another email.", "error")
     if not ws.user.email_verified_at:
         send_verification(request, db, ws.user)
@@ -285,7 +283,7 @@ def forgot_form(request: Request):
 @router.post("/forgot-password", dependencies=[Depends(csrf_protect)])
 def forgot(request: Request, email: str = Form(""), db: Session = Depends(get_db)):
     email = email.strip().lower()
-    if not throttle("reset:" + client_ip(request), 5, 3600) and not throttle("reset:" + email, 3, 3600):
+    if not throttle(db, "reset:" + client_ip(request), 5, 3600) and not throttle(db, "reset:" + email, 3, 3600):
         user = db.scalars(select(User).where(User.email == email, User.is_active.is_(True))).first()
         if user:
             token = security.new_token()

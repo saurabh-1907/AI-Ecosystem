@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from . import security
 from .config import Settings
-from .models import ROLE_RANK, ApiToken, Membership, Organization, SecurityEvent, User, WebSession, utcnow
+from .models import ROLE_RANK, ApiToken, Membership, Organization, RateEvent, SecurityEvent, User, WebSession, utcnow
 
 HERE = Path(__file__).parent
 templates = Jinja2Templates(directory=str(HERE / "templates"))
@@ -69,6 +69,19 @@ class Redirect(Exception):
 
 def settings_of(request: Request) -> Settings:
     return request.app.state.settings
+
+
+def totp_secret(request: Request, user: User) -> str | None:
+    return request.app.state.cipher.decrypt(user.totp_secret)
+
+
+def set_totp_secret(request: Request, user: User, secret: str | None) -> None:
+    user.totp_secret = request.app.state.cipher.encrypt(secret)
+
+
+def is_platform_admin(request: Request, user: User | None) -> bool:
+    """Platform admins are configured by email AND must have proven they own that inbox."""
+    return bool(user and user.email_verified_at and user.email in settings_of(request).platform_admin_emails)
 
 
 def get_db(request: Request) -> Iterator[Session]:
@@ -208,7 +221,8 @@ def _ctx(request: Request, db: Session, allow_mfa_setup: bool = False) -> Ctx:
             org = None
         else:
             role = m.role
-    if org and org.require_2fa and not ws.user.totp_enabled and not allow_mfa_setup:
+    sso_mfa = ws.auth_method.startswith("sso") and settings_of(request).oidc_trust_idp_mfa
+    if org and org.require_2fa and not ws.user.totp_enabled and not sso_mfa and not allow_mfa_setup:
         raise Redirect("/account?require_2fa=1")
     return Ctx(ws.user, ws, org, role)
 
@@ -227,6 +241,31 @@ def require_member(min_role: str = "viewer"):
         return ctx
 
     return dep
+
+
+# --------------------------------------------------------------------------- rate limiting
+
+
+def rate_limited(db: Session, key: str, limit: int, per_seconds: int) -> bool:
+    """True when ``key`` already used ``limit`` slots in the window; otherwise records one.
+
+    Stored in the database so the limit holds across worker processes and instances.
+    """
+    from sqlalchemy import func
+
+    key = key[:200]
+    since = utcnow() - dt.timedelta(seconds=per_seconds)
+    used = db.scalar(select(func.count(RateEvent.id)).where(RateEvent.key == key, RateEvent.created_at > since)) or 0
+    if used >= limit:
+        return True
+    db.add(RateEvent(key=key))
+    db.commit()
+    return False
+
+
+def enforce_rate(db: Session, key: str, limit: int, per_seconds: int) -> None:
+    if rate_limited(db, key, limit, per_seconds):
+        raise HTTPException(429, "Too many requests. Slow down and retry shortly.", headers={"Retry-After": str(min(per_seconds, 60))})
 
 
 # --------------------------------------------------------------------------- API tokens

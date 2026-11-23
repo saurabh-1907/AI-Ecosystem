@@ -41,7 +41,7 @@ MCP, AGENTS.md and Agent Skills standardised the edges. Hooks, subagents, permis
 ## Quickstart
 
 ```bash
-pip install -e .                 # or: pipx install enterprise-brain
+pip install -e .                 # proprietary: install from this private repository, never public PyPI
 cd your-repo
 
 brain import claude              # migrate an existing Claude Code setup (backs up originals)
@@ -82,6 +82,31 @@ Now open the repository in Claude Code, Codex, Gemini CLI, Cursor or OpenCode. E
 brain publish --url https://brain.yourcompany.com --slug my-service   # CI: push the brain
 brain memory pull                                                      # bring approved memory back into git
 ```
+
+## Built for production
+
+The product runs as one instance today and stays easy to grow:
+
+* **Security:**
+  * Argon2id passwords; TOTP 2FA with encrypted seeds; OIDC SSO with PKCE
+  * database-backed rate limits and lockout
+  * strict CSP, CSRF and HSTS; Host-header enforcement
+  * zip-bomb-safe uploads; secret-redacted JSON logs with request IDs
+  * the threat model and residual risks are written down
+* **Reliability:**
+  * Alembic migrations applied automatically under a lock
+  * `/livez` and `/healthz` probes
+  * built-in daily housekeeping and audit retention
+  * nightly backups in the VPS stack
+* **Supply chain:**
+  * hash-locked dependencies and a digest-pinned base image
+  * a read-only, non-root container with all capabilities dropped
+  * CI gates: ruff (security rules), bandit, pip-audit, Trivy, and tests on SQLite and PostgreSQL
+  * Dependabot updates
+* **Capacity:** one 2-worker instance served about 520 page requests/s and about 5,700 audit events/s in load tests.
+* **Licensing:** proprietary (see `LICENSE`, `SECURITY.md`). The package is marked `Private :: Do Not Upload`, so it can't be published to PyPI by accident.
+
+Details: **[docs/07-engineering-and-security.md](docs/07-engineering-and-security.md)**.
 
 ## The same guardrail in every harness
 
@@ -135,17 +160,18 @@ Generated and committed: `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.mcp.json`, `.co
 src/brain/            loader, compiler, targets/ (one adapter per harness), runtime/brain_hook.py,
                       mcp_server.py, memory.py, exporter.py, importers/claude.py, cli.py
 src/brain_cloud/      hosted website + dashboard + API + hosted MCP (FastAPI, SQLAlchemy, Jinja)
-Dockerfile, render.yaml, deploy/vps/   production deployment (Render blueprint, Docker + Caddy + Postgres)
+Dockerfile, render.yaml, deploy/vps/   production deployment (Render blueprint, Docker + Caddy + Postgres + backups)
+requirements/cloud.lock                hash-pinned dependencies for the container
 examples/acme-org/       organisation brain (locked policy, model roles, org skills and memory)
 examples/acme-platform/  repository brain that extends it, plus all generated harness files
 docs/                 research, architecture, capability matrix, deployment options, roadmap
 deploy/               Dockerfile (hosted brain MCP) and docker-compose (brain MCP + LiteLLM + Ollama)
-tests/                151 tests: harness payloads, policy parity, drift, import, MCP, and the cloud app
-                      (auth, 2FA, SSO, CSRF, RBAC, tenant isolation, uploads), on SQLite and PostgreSQL
+tests/                164 tests: harness payloads, policy parity, drift, import, MCP, cloud auth/2FA/SSO/CSRF/RBAC,
+                      tenant isolation, upload safety, rate limits, log redaction, migrations (SQLite + PostgreSQL)
 ```
 
 ## Status and limits
 
-* **Working and tested** (`pytest`: 151 passing; the cloud suite also runs against PostgreSQL in CI). The native file formats and hook contracts were checked against each vendor's documentation as of November 2026. The [capability matrix](docs/03-capability-matrix.md) lists which details are lower-confidence.
+* **Working and tested** (`pytest`: 164 passing; the cloud suite also runs against PostgreSQL in CI). The native file formats and hook contracts were checked against each vendor's documentation as of November 2026. The [capability matrix](docs/03-capability-matrix.md) lists which details are lower-confidence.
 * **Not yet run end to end against the live CLIs.** That needs API keys and is the first roadmap item (gated conformance CI).
 * **Hooks are a guardrail, not a sandbox.** Every vendor says the same. Pair the brain with OS or container sandboxing and least-privilege credentials.

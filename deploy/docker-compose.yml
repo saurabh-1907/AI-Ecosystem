@@ -1,5 +1,5 @@
 # Local reference stack: brain MCP (read-only, hosted mode) + model gateway (+ optional local model).
-#   BRAIN_MCP_TOKEN=change-me LITELLM_MASTER_KEY=sk-change-me docker compose -f deploy/docker-compose.yml up
+#   export BRAIN_MCP_TOKEN=<random> LITELLM_MASTER_KEY=<random>; docker compose -f deploy/docker-compose.yml up
 #   docker compose -f deploy/docker-compose.yml --profile local up   # adds Ollama for the `local` profile
 services:
   brain-mcp:

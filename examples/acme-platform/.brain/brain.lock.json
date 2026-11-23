@@ -1,6 +1,6 @@
 {
   "generator": "enterprise-brain 0.1.0",
-  "digest": "c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+  "digest": "a08bb2be684eb97ff0fbf8a873c2897795ebdb34491f8239a40884d9d0f5ab83",
   "files": {
     ".agents/skills/code-review/SKILL.md": {
       "sha256": "8b7b2ba4f0fbf9f490c617d741692509c880f0b63dc07c3a6dbf730bef41a76a",
@@ -72,7 +72,7 @@
       ]
     },
     ".brain/runtime/brain_hook.py": {
-      "sha256": "84de63c0bfc0705a8915ec8ced14e528d1f886b14f7a0351af9198ad3b098674",
+      "sha256": "247392f632c5137508009d2f9a533b934ddf4986cc704a27a329c9c30f393e66",
       "targets": [
         "runtime"
       ]
@@ -114,7 +114,7 @@
       ]
     },
     ".claude/settings.json": {
-      "sha256": "d3fe3266e29bae8cccac63b5ba92cb14a04be813c026270b4dd32a289f293e5e",
+      "sha256": "98f6cbffee1a4a6944445aa5eb07e4e7a081c39c77fb51f103cf93ee11e42806",
       "targets": [
         "claude"
       ]
@@ -186,7 +186,7 @@
       ]
     },
     ".codex/hooks.json": {
-      "sha256": "732cd11258ae54db4345f58e90e610260d4649dafe3f15734aa4bcafbc663a3b",
+      "sha256": "a9d25b5e1d4caaa648f2a4ddb35decf7aa5058fd9cae8223ce9598b2f490f5d6",
       "targets": [
         "codex"
       ]
@@ -234,7 +234,7 @@
       ]
     },
     ".cursor/hooks.json": {
-      "sha256": "03a9f34f4e6daa6ad19154437beab4dd7ba2a830271b1ba9073d70dbfeed8336",
+      "sha256": "3341824b5777ce13199916dddf471d403f600bcb7e76cab96df91b7957bad1dd",
       "targets": [
         "cursor"
       ]
@@ -288,7 +288,7 @@
       ]
     },
     ".gemini/settings.json": {
-      "sha256": "6ef9b459acd12b2583c01b75be8da631e5cc9946d829a087ffad55d051741c76",
+      "sha256": "fedae28878d73b5263cf7d0e45888e77ccd50318d913931b22df2891f2af4208",
       "targets": [
         "gemini"
       ]
@@ -348,7 +348,7 @@
       ]
     },
     ".opencode/plugins/enterprise-brain.js": {
-      "sha256": "10809962ec3142f76da5af544666fb31abb1e80677f48c6dfabc80f7c44e9e09",
+      "sha256": "b6ae7be82cf2caf4bd62d815d44cd0329010301114d5a82448467361bf177f5d",
       "targets": [
         "opencode"
       ]

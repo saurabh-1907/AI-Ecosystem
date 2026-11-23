@@ -29,6 +29,7 @@ import re
 import shlex
 import subprocess
 import sys
+import time
 import urllib.request
 
 VERSION = "1"
@@ -492,7 +493,9 @@ def run_command_hook(hook: dict, ev: dict) -> dict:
         "BRAIN_ROOT": ev["root"], "BRAIN_HARNESS": ev["harness"], "BRAIN_EVENT": ev["event"],
         "CLAUDE_PROJECT_DIR": env.get("CLAUDE_PROJECT_DIR", ev["root"]),
     })
-    proc = subprocess.run(
+    # Hook commands are shell commands by contract (as in every harness). They come from the
+    # repository's reviewed .brain/hooks.yaml via a digest-verified bundle, never from model output.
+    proc = subprocess.run(  # nosec B602
         hook["run"], shell=True, cwd=ev["root"], input=json.dumps(payload), capture_output=True,
         text=True, timeout=hook.get("timeout", 30), env=env,
     )
@@ -643,7 +646,7 @@ def render(harness: str, ev: dict, result: dict) -> str:
 # --------------------------------------------------------------------------
 # 5. audit
 # --------------------------------------------------------------------------
-def write_audit(ev: dict, result: dict, bundle: dict, elapsed_ms: float) -> None:
+def write_audit(ev: dict, result: dict, bundle: dict, elapsed_ms: float) -> None:  # noqa: C901
     policy = bundle.get("policy", {})
     tool = ev.get("tool") or {}
     record = {
@@ -675,16 +678,106 @@ def write_audit(ev: dict, result: dict, bundle: dict, elapsed_ms: float) -> None
             fh.write(line + "\n")
     except OSError as exc:
         sys.stderr.write("brain: audit write failed: %s\n" % exc)
-    url = os.environ.get("BRAIN_AUDIT_URL")
+    if _audit_url() and (ev["event"] in ("stop", "session_end", "subagent_stop") or _pending_bytes(adir) > 64 * 1024):
+        _spawn_shipper(adir)
+
+
+# --------------------------------------------------------------------------
+# audit shipping: batched, in a detached process, never on the tool-call path
+# --------------------------------------------------------------------------
+def _audit_url():
+    url = os.environ.get("BRAIN_AUDIT_URL", "")
+    if url.startswith("https://") or url.startswith(("http://localhost", "http://127.0.0.1")):
+        return url
     if url:
+        sys.stderr.write("brain: BRAIN_AUDIT_URL must be https:// (or http://localhost); not shipping\n")
+    return ""
+
+
+def _pending_bytes(adir):
+    try:
+        offsets = _read_offsets(adir)
+        return sum(max(0, os.path.getsize(os.path.join(adir, f)) - offsets.get(f, 0)) for f in os.listdir(adir) if f.endswith(".jsonl"))
+    except OSError:
+        return 0
+
+
+def _read_offsets(adir):
+    try:
+        with open(os.path.join(adir, ".shipped.json"), encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return {}
+
+
+def _spawn_shipper(adir):
+    try:
+        subprocess.Popen(  # nosec B603 - fixed argv: this interpreter + this file
+            [sys.executable, os.path.abspath(__file__), "--ship", adir],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            start_new_session=True, close_fds=True,
+        )
+    except OSError as exc:
+        sys.stderr.write("brain: could not start audit shipper: %s\n" % exc)
+
+
+def ship(adir, batch=500):
+    """Send unsent audit lines to BRAIN_AUDIT_URL in batches; resumable via offsets."""
+    url = _audit_url()
+    if not url:
+        return 0
+    lock_path = os.path.join(adir, ".ship.lock")
+    try:
+        lock = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
         try:
-            req = urllib.request.Request(url, data=line.encode(), headers={"Content-Type": "application/json"})
-            token = os.environ.get("BRAIN_AUDIT_TOKEN")
-            if token:
-                req.add_header("Authorization", "Bearer " + token)
-            urllib.request.urlopen(req, timeout=1.5).close()
-        except Exception as exc:  # noqa: BLE001 - audit sink must never break the agent
-            sys.stderr.write("brain: audit sink failed: %s\n" % exc)
+            if time.time() - os.path.getmtime(lock_path) < 300:
+                return 0  # another shipper is running
+            os.unlink(lock_path)
+            lock = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except OSError:
+            return 0
+    sent = 0
+    try:
+        offsets = _read_offsets(adir)
+        for name in sorted(f for f in os.listdir(adir) if f.endswith(".jsonl")):
+            path = os.path.join(adir, name)
+            with open(path, "rb") as fh:
+                fh.seek(offsets.get(name, 0))
+                while True:
+                    start = fh.tell()
+                    lines = [ln for ln in (fh.readline() for _ in range(batch)) if ln]
+                    complete = [ln for ln in lines if ln.endswith(b"\n")]
+                    if not complete:
+                        break
+                    records = []
+                    for ln in complete:
+                        try:
+                            records.append(json.loads(ln))
+                        except ValueError:
+                            continue
+                    req = urllib.request.Request(url, data=json.dumps(records).encode(), headers={"Content-Type": "application/json"})
+                    token = os.environ.get("BRAIN_AUDIT_TOKEN")
+                    if token:
+                        req.add_header("Authorization", "Bearer " + token)
+                    urllib.request.urlopen(req, timeout=15).close()  # nosec B310 - scheme checked in _audit_url
+                    sent += len(records)
+                    offsets[name] = start + sum(len(ln) for ln in complete)
+                    tmp = os.path.join(adir, ".shipped.json.tmp")
+                    with open(tmp, "w", encoding="utf-8") as out:
+                        json.dump(offsets, out)
+                    os.replace(tmp, os.path.join(adir, ".shipped.json"))
+                    if len(complete) < len(lines):
+                        break
+    except Exception as exc:  # noqa: BLE001 - retried on the next session end
+        sys.stderr.write("brain: audit shipping failed (will retry): %s\n" % exc)
+    finally:
+        os.close(lock)
+        try:
+            os.unlink(lock_path)
+        except OSError:
+            pass
+    return sent
 
 
 # --------------------------------------------------------------------------
@@ -710,6 +803,9 @@ def _fail(harness: str, event: str, message: str, fail_closed: bool) -> str:
 
 
 def main(argv=None) -> int:
+    if argv is None and len(sys.argv) == 3 and sys.argv[1] == "--ship":
+        ship(sys.argv[2])
+        return 0
     ap = argparse.ArgumentParser(description="Enterprise Brain universal hook runtime")
     ap.add_argument("--harness", required=True, choices=sorted(NATIVE_EVENTS))
     ap.add_argument("--event", required=True)

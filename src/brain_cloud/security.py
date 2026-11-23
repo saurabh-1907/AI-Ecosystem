@@ -1,8 +1,12 @@
-"""Security primitives: password hashing, opaque tokens, TOTP 2FA, signed cookies.
+"""Security primitives: password hashing, opaque tokens, TOTP 2FA, field encryption, signed cookies.
 
-Everything here is standard library: scrypt (memory-hard KDF) for passwords,
-SHA-256 digests for tokens at rest (tokens are 256-bit random, so a fast hash
-is appropriate), RFC 6238 TOTP, HMAC-signed short-lived cookies.
+* Passwords: Argon2id (OWASP's first choice; argon2-cffi), with transparent
+  upgrade of legacy scrypt hashes on the next successful login.
+* Opaque tokens (sessions, API tokens, links): 256-bit random, stored as SHA-256
+  digests (a fast hash is appropriate for high-entropy secrets).
+* TOTP (RFC 6238) with replay protection; TOTP seeds are encrypted at rest
+  (Fernet: AES-128-CBC + HMAC-SHA256) so a database leak does not bypass 2FA.
+* HMAC-signed short-lived values for the SSO state cookie.
 """
 
 from __future__ import annotations
@@ -16,7 +20,16 @@ import struct
 import time
 import urllib.parse
 
-SCRYPT_N, SCRYPT_R, SCRYPT_P = 2**14, 8, 1
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
+from cryptography.fernet import Fernet, InvalidToken
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+
+SCRYPT_N, SCRYPT_R, SCRYPT_P = 2**14, 8, 1  # legacy hashes only (verified, then upgraded)
+# OWASP Password Storage Cheat Sheet: Argon2id, m >= 19 MiB, t >= 2, p = 1. We use 64 MiB, t = 3.
+_ph = PasswordHasher(time_cost=3, memory_cost=64 * 1024, parallelism=1, hash_len=32, salt_len=16)
+_DUMMY_HASH = _ph.hash("timing-equaliser-not-a-password")
 MIN_PASSWORD = 12
 COMMON = {
     "password1234", "123456789012", "qwertyuiop12", "letmein12345", "welcome12345", "iloveyou1234",
@@ -28,24 +41,80 @@ COMMON = {
 
 
 def hash_password(password: str) -> str:
-    salt = secrets.token_bytes(16)
-    dk = hashlib.scrypt(password.encode(), salt=salt, n=SCRYPT_N, r=SCRYPT_R, p=SCRYPT_P, dklen=32)
-    return "scrypt${}${}${}${}${}".format(SCRYPT_N, SCRYPT_R, SCRYPT_P, base64.b64encode(salt).decode(), base64.b64encode(dk).decode())
+    return _ph.hash(password)
 
 
 def verify_password(password: str, stored: str | None) -> bool:
     if not stored:
-        # Burn comparable time so missing users and SSO-only users are not distinguishable by timing.
-        hashlib.scrypt(password.encode(), salt=b"0" * 16, n=SCRYPT_N, r=SCRYPT_R, p=SCRYPT_P, dklen=32)
+        # Burn comparable time so unknown and SSO-only accounts are not distinguishable by timing.
+        try:
+            _ph.verify(_DUMMY_HASH, password + "x")
+        except VerificationError:
+            pass
         return False
+    if stored.startswith("scrypt$"):
+        return _verify_scrypt(password, stored)
+    try:
+        return _ph.verify(stored, password)
+    except (VerifyMismatchError, VerificationError, InvalidHashError):
+        return False
+
+
+def needs_rehash(stored: str | None) -> bool:
+    if not stored:
+        return False
+    if stored.startswith("scrypt$"):
+        return True
+    try:
+        return _ph.check_needs_rehash(stored)
+    except InvalidHashError:
+        return True
+
+
+def _verify_scrypt(password: str, stored: str) -> bool:
     try:
         algo, n, r, p, salt, dk = stored.split("$")
-        if algo != "scrypt":
-            return False
         cand = hashlib.scrypt(password.encode(), salt=base64.b64decode(salt), n=int(n), r=int(r), p=int(p), dklen=32)
         return hmac.compare_digest(cand, base64.b64decode(dk))
     except (ValueError, TypeError):
         return False
+
+
+# --------------------------------------------------------------------------- field encryption
+
+
+class FieldCipher:
+    """Encrypts small secrets stored in the database (TOTP seeds).
+
+    The key comes from ENCRYPTION_KEY (a Fernet key) or is derived from SECRET_KEY
+    with HKDF. Values are prefixed with ``enc1:`` so plaintext legacy values are
+    still readable and get re-encrypted on the next write.
+    """
+
+    PREFIX = "enc1:"
+
+    def __init__(self, secret_key: str, encryption_key: str = ""):
+        if encryption_key:
+            key = encryption_key.encode()
+        else:
+            raw = HKDF(algorithm=hashes.SHA256(), length=32, salt=b"enterprise-brain/field-encryption/v1", info=b"totp").derive(secret_key.encode())
+            key = base64.urlsafe_b64encode(raw)
+        self._f = Fernet(key)
+
+    def encrypt(self, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return self.PREFIX + self._f.encrypt(value.encode()).decode()
+
+    def decrypt(self, value: str | None) -> str | None:
+        if not value:
+            return value
+        if not value.startswith(self.PREFIX):
+            return value  # legacy plaintext
+        try:
+            return self._f.decrypt(value[len(self.PREFIX):].encode()).decode()
+        except InvalidToken as exc:
+            raise RuntimeError("cannot decrypt a stored secret: ENCRYPTION_KEY/SECRET_KEY changed") from exc
 
 
 def password_problem(password: str, email: str = "") -> str | None:

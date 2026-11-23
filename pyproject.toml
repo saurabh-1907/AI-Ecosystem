@@ -8,6 +8,11 @@ version = "0.1.0"
 description = "One portable brain for every AI agent harness: write instructions, skills, subagents, hooks, MCP and policy once; compile to Claude Code, Codex, Gemini CLI, Cursor, OpenCode and open-model gateways."
 readme = "README.md"
 requires-python = ">=3.10"
+license = { text = "Proprietary" }
+classifiers = [
+  "License :: Other/Proprietary License",
+  "Private :: Do Not Upload",  # PyPI rejects uploads with this classifier: no accidental public release
+]
 dependencies = ["PyYAML>=6.0"]
 
 [project.optional-dependencies]
@@ -21,6 +26,9 @@ cloud = [
   "httpx>=0.27",
   "segno>=1.6",
   "markdown>=3.6",
+  "argon2-cffi>=23.1",
+  "cryptography>=43",
+  "alembic>=1.13",
 ]
 dev = ["pytest>=8", "enterprise-brain[cloud]"]
 
@@ -33,8 +41,23 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 brain = ["runtime/*.py"]
-brain_cloud = ["templates/**/*.html", "templates/*.html", "static/*"]
+brain_cloud = ["templates/**/*.html", "templates/*.html", "static/*", "migrations/*.py", "migrations/*.mako", "migrations/versions/*.py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 200
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E9", "F", "B006", "B008", "S"]
+ignore = ["B008", "S101", "S311"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S"]
+"src/brain/runtime/brain_hook.py" = ["S602", "S603", "S310"]  # documented: hook commands by contract; audit URL scheme-checked
+
+[tool.bandit]
+exclude_dirs = ["tests"]

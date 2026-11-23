@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from .. import mailer
 from ..models import Lead
-from ..web import Ctx, client_ip, csrf_protect, get_db, load_session, redirect, render, settings_of
+from ..web import Ctx, client_ip, csrf_protect, get_db, is_platform_admin, load_session, redirect, render, settings_of
 from .auth import EMAIL_RE, throttle
 
 router = APIRouter()
@@ -26,6 +26,7 @@ DOC_TITLES = {
     "04-deployment-options": "Deployment options",
     "05-roadmap": "Roadmap",
     "06-cloud-deployment": "Deploy Brain Cloud",
+    "07-engineering-and-security": "Engineering & security",
 }
 
 
@@ -57,8 +58,9 @@ def _doc_path(request: Request, slug: str) -> Path | None:
 def _render_md(src: str) -> str:
     # Mermaid diagrams are shown as source (no third-party scripts on the site).
     html = markdown.markdown(src, extensions=["tables", "fenced_code", "toc", "sane_lists"], output_format="html5")
-    html = re.sub(r'href="(?:docs/)?(0\d-[a-z0-9-]+)\.md"', r'href="/docs/\1"', html)
-    html = re.sub(r'href="(?!https?://|/|#|mailto:)([^"]+)"', r'href="https://github.com/saurabh-1907/AI-Ecosystem/blob/main/\1"', html)
+    html = re.sub(r'href="(?:\.\./)?(?:docs/)?(0\d-[a-z0-9-]+)\.md(#[^"]*)?"', r'href="/docs/\1\2"', html)
+    # Other repository-relative links point into the private source tree: show the text, drop the link.
+    html = re.sub(r'<a href="(?!https?://|/|#|mailto:)[^"]*">(.*?)</a>', r'\1', html, flags=re.S)
     return html
 
 
@@ -84,7 +86,7 @@ def contact(request: Request, name: str = Form(""), email: str = Form(""), compa
     values = {"name": name, "email": email, "company": company, "message": message}
     if website:  # honeypot field humans never see
         return redirect("/contact/thanks")
-    if throttle("contact:" + client_ip(request), 5, 3600):
+    if throttle(db, "contact:" + client_ip(request), 5, 3600):
         return render(request, "public/contact.html", {"values": values, "error": "Too many requests. Please try again later.", "page": "contact"}, 429)
     email = email.strip().lower()
     if not name.strip() or not EMAIL_RE.match(email):
@@ -105,11 +107,16 @@ def contact_thanks(request: Request, db: Session = Depends(get_db)):
 @router.get("/admin/leads")
 def leads(request: Request, db: Session = Depends(get_db)):
     ws = load_session(request, db)
-    s = settings_of(request)
-    if ws is None or ws.mfa_pending or ws.user.email not in s.platform_admin_emails:
+    if ws is None or ws.mfa_pending or not is_platform_admin(request, ws.user):
         raise HTTPException(404, "Not found")
     rows = db.scalars(select(Lead).order_by(Lead.created_at.desc()).limit(500)).all()
     return render(request, "app/leads.html", {"rows": rows, "nav": "leads"}, auth=Ctx(ws.user, ws, None, None))
+
+
+@router.api_route("/livez", methods=["GET", "HEAD"])
+def livez():
+    """Liveness: the process is serving (no dependencies checked)."""
+    return {"status": "ok"}
 
 
 @router.api_route("/healthz", methods=["GET", "HEAD"])

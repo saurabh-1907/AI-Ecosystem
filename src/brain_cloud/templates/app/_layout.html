@@ -37,7 +37,7 @@
       <div class="group">You</div>
       <a href="/account" class="{{ 'active' if nav == 'account' }}">Account &amp; security</a>
       <a href="/docs">Documentation</a>
-      {% if auth.user.email in settings.platform_admin_emails %}<a href="/admin/leads" class="{{ 'active' if nav == 'leads' }}">Demo requests</a>{% endif %}
+      {% if auth.user.email in settings.platform_admin_emails and auth.user.email_verified_at %}<a href="/admin/leads" class="{{ 'active' if nav == 'leads' }}">Demo requests</a>{% endif %}
     </nav>
     <div class="side-foot">
       <div class="small"><strong>{{ auth.user.name or auth.user.email }}</strong></div>

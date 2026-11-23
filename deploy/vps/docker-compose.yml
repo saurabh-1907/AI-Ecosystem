@@ -9,11 +9,15 @@ services:
     environment:
       DATABASE_URL: postgresql://brain:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/brain
       BASE_URL: https://${DOMAIN:?set DOMAIN}
-      FORWARDED_ALLOW_IPS: "*"   # only Caddy can reach the app (no published port)
+      FORWARDED_ALLOW_IPS: "*"   # safe here: the app port is not published, only Caddy can reach it
     depends_on:
       db: { condition: service_healthy }
     volumes:
       - appdata:/data
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
 
   db:
     image: postgres:16-alpine
@@ -29,6 +33,20 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+
+  backup:
+    # Nightly logical backups with rolling names: 7 daily (brain-Mon.dump ...) + 12 monthly
+    # (brain-month-01.dump ...). Files are overwritten in place, so nothing is ever deleted.
+    # Copy ./backups off the server (S3, rclone, your backup system) for disaster recovery.
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["/bin/sh", "-c", "while true; do pg_dump -h db -U brain -Fc brain > /backups/brain-$$(date +%a).dump && cp /backups/brain-$$(date +%a).dump /backups/brain-month-$$(date +%m).dump; sleep 86400; done"]
+    depends_on:
+      db: { condition: service_healthy }
 
   caddy:
     image: caddy:2-alpine
