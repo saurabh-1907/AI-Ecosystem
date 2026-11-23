@@ -4,7 +4,28 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
+  security:
+    # Gates every change: lint (incl. security rules), SAST, known-vulnerable dependencies.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff bandit pip-audit
+      - run: ruff check src tests
+      - run: bandit -q -r src -ll -c pyproject.toml
+      - run: pip-audit -r requirements/cloud.lock --require-hashes --disable-pip
+      - name: Lock file is current
+        run: |
+          pip install uv
+          uv pip compile pyproject.toml --extra cloud --generate-hashes --python-version 3.12 --python-platform x86_64-manylinux_2_28 -q -o /tmp/cloud.lock
+          diff <(grep -v '^#' requirements/cloud.lock) <(grep -v '^#' /tmp/cloud.lock) || (echo "requirements/cloud.lock is stale: re-run uv pip compile"; exit 1)
+
   test:
     runs-on: ubuntu-latest
     strategy:
@@ -46,11 +67,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t enterprise-brain-cloud:ci .
+      - name: Scan image for known vulnerabilities (fail on fixable HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: enterprise-brain-cloud:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
       - name: Container boots and reports healthy (SQLite smoke test)
         run: |
-          docker run -d --name ebc -p 8000:8000 -e ENVIRONMENT=development -e BASE_URL=http://localhost:8000 \
-            -e DATABASE_URL=sqlite:////data/smoke.db enterprise-brain-cloud:ci
-          for i in $(seq 1 30); do curl -sf http://localhost:8000/healthz && exit 0; sleep 1; done
+          docker run -d --name ebc -p 8000:8000 --read-only --tmpfs /tmp -v ebcdata:/data -e ENVIRONMENT=development \
+            -e BASE_URL=http://localhost:8000 -e DATABASE_URL=sqlite:////data/smoke.db enterprise-brain-cloud:ci
+          for i in $(seq 1 40); do curl -sf http://localhost:8000/healthz && exit 0; sleep 1; done
           docker logs ebc; exit 1
 
   hook-runtime-py38:

@@ -6,7 +6,7 @@ The brain is designed so that **day one needs no infrastructure**. Each later ph
 
 | What | How |
 | --- | --- |
-| Install | `pipx install enterprise-brain` (or `uv tool install`). The hook runtime itself needs only the system `python3`. |
+| Install | From your private repository or package index (proprietary: never public PyPI), e.g. `pipx install "enterprise-brain @ git+ssh://git@github.com/<your-org>/AI-Ecosystem.git"`. The hook runtime itself needs only the system `python3`. |
 | Author | `.brain/` in each repository; `brain import claude` bootstraps from an existing Claude Code setup. |
 | Generate | `brain compile`, then commit both `.brain/` and the generated files, so developers need nothing but their harness. |
 | Enforce | CI runs `brain check` (drift) and `pytest`; a pre-commit hook runs `brain compile`. |

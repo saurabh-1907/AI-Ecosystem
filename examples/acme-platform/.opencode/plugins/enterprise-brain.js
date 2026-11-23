@@ -4,7 +4,7 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 
-const SHA = "c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07";
+const SHA = "a08bb2be684eb97ff0fbf8a873c2897795ebdb34491f8239a40884d9d0f5ab83";
 const PYTHON = "python3";
 const FAIL_CLOSED = true;
 const EVENTS = new Set(["post_tool", "pre_tool", "session_start", "stop"]);

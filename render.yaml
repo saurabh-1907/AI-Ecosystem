@@ -1,5 +1,6 @@
 # Render Blueprint: New > Blueprint > pick this repository.
-# Creates the web service (Docker) and a managed PostgreSQL database, with HTTPS out of the box.
+# One web instance (Docker) + managed PostgreSQL, HTTPS included. Migrations run automatically on start.
+# Scale vertically first (bigger instance plan); the app is stateless if you ever need more instances.
 services:
   - type: web
     name: enterprise-brain
@@ -17,6 +18,12 @@ services:
         generateValue: true          # random, stable across deploys
       - key: SIGNUP_MODE
         value: bootstrap             # first user creates the org; everyone else needs an invite
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"                   # traffic only reaches the container through Render's proxy
+      - key: AUDIT_RETENTION_DAYS
+        value: "365"
+      - key: OIDC_TRUST_IDP_MFA      # true only if your IdP enforces MFA for everyone
+        value: "false"
       - key: SITE_NAME
         value: Enterprise Brain
       # BASE_URL defaults to Render's https URL; set it when you add a custom domain.

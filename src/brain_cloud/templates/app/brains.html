@@ -22,7 +22,7 @@
 <div class="card">
   <h3>Publish a brain</h3>
   <p class="muted">From the repository that contains <code>.brain/</code>, using a token with the <code>publish</code> scope (<a href="/app/settings/tokens">create one</a>). Run it in CI on every merge to main.</p>
-<pre><code id="publish-cmd">pip install enterprise-brain
+<pre><code id="publish-cmd"># install the CLI from your organisation's private package source
 export BRAIN_CLOUD_TOKEN=ebk_...
 brain publish --url {{ settings.base_url }} --slug &lt;brain-name&gt;</code></pre>
   <button class="btn btn-sm" data-copy="publish-cmd">Copy</button>

@@ -13,6 +13,7 @@ import shutil
 import tarfile
 import tempfile
 import threading
+import zlib
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -30,13 +31,33 @@ class UploadError(ValueError):
         self.details = details or []
 
 
+def _gunzip_bounded(data: bytes, limit: int) -> bytes:
+    """Decompress gzip with a hard output cap, so a small 'zip bomb' can't burn CPU or memory."""
+    d = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    out = bytearray()
+    view = memoryview(data)
+    step = 64 * 1024
+    for i in range(0, len(view), step):
+        out += d.decompress(view[i:i + step], limit + 1 - len(out))
+        if len(out) > limit or d.unconsumed_tail:
+            raise UploadError("archive expands beyond the size limit")
+    out += d.flush()
+    if len(out) > limit:
+        raise UploadError("archive expands beyond the size limit")
+    return bytes(out)
+
+
 def safe_extract(data: bytes, dest: Path) -> None:
-    """Extract a .brain tarball without trusting it: regular files and dirs only,
-    no absolute paths, no '..', everything under .brain/, bounded size and count."""
+    """Extract a .brain tarball without trusting it: bounded decompression, regular
+    files and dirs only, no absolute paths, no '..', everything under .brain/."""
     try:
-        tf = tarfile.open(fileobj=io.BytesIO(data), mode="r:gz")
-    except (tarfile.TarError, OSError) as exc:
+        raw = _gunzip_bounded(data, MAX_TOTAL_BYTES + 1024 * 1024)  # + tar headers
+    except zlib.error as exc:
         raise UploadError(f"not a gzip-compressed tar archive: {exc}") from exc
+    try:
+        tf = tarfile.open(fileobj=io.BytesIO(raw), mode="r:")
+    except (tarfile.TarError, OSError) as exc:
+        raise UploadError(f"not a tar archive: {exc}") from exc
     total = 0
     with tf:
         members = tf.getmembers()

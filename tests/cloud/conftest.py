@@ -13,7 +13,6 @@ from cloudkit import BASE, client_for, signup  # noqa: E402
 def settings(tmp_path, monkeypatch):
     for var in ("SMTP_HOST", "OIDC_ISSUER", "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET", "SIGNUP_MODE", "ENVIRONMENT"):
         monkeypatch.delenv(var, raising=False)
-    auth_routes._buckets.clear()
     auth_routes._discovery.clear()
     mailer.OUTBOX.clear()
     import os

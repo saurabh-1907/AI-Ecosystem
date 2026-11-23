@@ -222,3 +222,38 @@ def test_crashing_hook_fails_closed(compiled: Path):
 
 def test_codex_stop_always_json(compiled: Path):
     assert run_hook(compiled, "codex", "stop", {"stop_hook_active": False}) == "{}"
+
+
+def test_audit_ships_in_batches_off_the_hot_path(compiled: Path, monkeypatch, tmp_path):
+    """Tool calls only append locally; a detached shipper sends batches, resumably and without duplicates."""
+    import http.server
+    import threading
+
+    received = []
+
+    class Sink(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            received.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            assert self.headers["Authorization"] == "Bearer tok"
+            self.send_response(202)
+            self.end_headers()
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.HTTPServer(("127.0.0.1", 0), Sink)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    adir = tmp_path / "audit"
+    env = {"BRAIN_AUDIT_URL": f"http://127.0.0.1:{srv.server_port}/api/v1/audit", "BRAIN_AUDIT_TOKEN": "tok", "BRAIN_AUDIT_DIR": str(adir)}
+    import os
+
+    for i in range(5):
+        run_hook(compiled, "claude", "pre_tool", {"tool_name": "Bash", "tool_input": {"command": f"echo {i}"}}, env={**env})
+    assert received == []  # nothing sent during tool calls
+    monkeypatch.setattr(os, "environ", {**os.environ, **env})
+    assert rt.ship(str(adir)) == 5
+    assert rt.ship(str(adir)) == 0  # offsets: no duplicates
+    assert len(received) == 1 and len(received[0]) == 5
+    monkeypatch.setitem(os.environ, "BRAIN_AUDIT_URL", "http://evil.example/collect")
+    assert rt.ship(str(adir)) == 0  # plain http to a remote host is refused
+    srv.shutdown()

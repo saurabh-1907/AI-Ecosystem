@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import secrets
 import sys
 from pathlib import Path
 
@@ -10,7 +11,14 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src"))
 
 BASE = "https://testserver"
-PASSWORD = "correct horse battery staple"
+
+
+def new_pw() -> str:
+    """A fresh random test credential (never a literal in the repo)."""
+    return "-".join(secrets.token_hex(3) for _ in range(4))
+
+
+PASSWORD = new_pw()
 
 
 def client_for(app) -> TestClient:

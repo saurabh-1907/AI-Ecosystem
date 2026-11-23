@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$(git rev-parse --show-toplevel)/examples/acme-platform/.brain/runtime/brain_hook.py\" --harness codex --event pre_tool --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/examples/acme-platform/.brain/runtime/brain_hook.py\" --harness codex --event pre_tool --sha256 a08bb2be684eb97ff0fbf8a873c2897795ebdb34491f8239a40884d9d0f5ab83",
             "timeout": 35,
             "statusMessage": "Enterprise Brain"
           }
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$(git rev-parse --show-toplevel)/examples/acme-platform/.brain/runtime/brain_hook.py\" --harness codex --event prompt_submit --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/examples/acme-platform/.brain/runtime/brain_hook.py\" --harness codex --event prompt_submit --sha256 a08bb2be684eb97ff0fbf8a873c2897795ebdb34491f8239a40884d9d0f5ab83",
             "timeout": 35,
             "statusMessage": "Enterprise Brain"
           }
@@ -30,7 +30,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$(git rev-parse --show-toplevel)/examples/acme-platform/.brain/runtime/brain_hook.py\" --harness codex --event session_start --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/examples/acme-platform/.brain/runtime/brain_hook.py\" --harness codex --event session_start --sha256 a08bb2be684eb97ff0fbf8a873c2897795ebdb34491f8239a40884d9d0f5ab83",
             "timeout": 35,
             "statusMessage": "Enterprise Brain"
           }
@@ -42,7 +42,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$(git rev-parse --show-toplevel)/examples/acme-platform/.brain/runtime/brain_hook.py\" --harness codex --event post_tool --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/examples/acme-platform/.brain/runtime/brain_hook.py\" --harness codex --event post_tool --sha256 a08bb2be684eb97ff0fbf8a873c2897795ebdb34491f8239a40884d9d0f5ab83",
             "timeout": 35,
             "statusMessage": "Enterprise Brain"
           }
@@ -54,7 +54,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$(git rev-parse --show-toplevel)/examples/acme-platform/.brain/runtime/brain_hook.py\" --harness codex --event stop --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/examples/acme-platform/.brain/runtime/brain_hook.py\" --harness codex --event stop --sha256 a08bb2be684eb97ff0fbf8a873c2897795ebdb34491f8239a40884d9d0f5ab83",
             "timeout": 35,
             "statusMessage": "Enterprise Brain"
           }
@@ -66,7 +66,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$(git rev-parse --show-toplevel)/examples/acme-platform/.brain/runtime/brain_hook.py\" --harness codex --event session_end --sha256 c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/examples/acme-platform/.brain/runtime/brain_hook.py\" --harness codex --event session_end --sha256 a08bb2be684eb97ff0fbf8a873c2897795ebdb34491f8239a40884d9d0f5ab83",
             "timeout": 35,
             "statusMessage": "Enterprise Brain"
           }

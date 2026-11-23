@@ -7,7 +7,6 @@ import socket
 import tarfile
 import threading
 import time
-from pathlib import Path
 
 import pytest
 
@@ -15,7 +14,7 @@ from brain import loader
 from brain.cli import main as brain_cli
 from brain.exporter import export_flat, tar_brain
 
-from cloudkit import BASE, REPO, client_for, make_token, post, signup
+from cloudkit import BASE, REPO, client_for, make_token, new_pw, post
 
 EXAMPLE = REPO / "examples" / "acme-platform"
 
@@ -127,13 +126,14 @@ def test_audit_ingest_and_tenant_isolation(app, owner, archive):
 
     db = app.state.SessionLocal()
     org = Organization(name="Globex", slug="globex")
-    user = User(email="hank@globex.com", name="Hank", password_hash=security.hash_password("globex passphrase 1"))
+    hank_pw = new_pw()
+    user = User(email="hank@globex.com", name="Hank", password_hash=security.hash_password(hank_pw))
     db.add_all([org, user])
     db.flush()
     db.add(Membership(user_id=user.id, org_id=org.id, role="owner"))
     db.commit()
     db.close()
-    post(other, "/login", {"email": "hank@globex.com", "password": "globex passphrase 1", "next": "/app"})
+    post(other, "/login", {"email": "hank@globex.com", "password": hank_pw, "next": "/app"})
     assert "git push --force" not in other.get("/app/audit?days=30").text
     publish(owner, tok, archive)
     globex_tok = make_token(other, "g", ("mcp",))

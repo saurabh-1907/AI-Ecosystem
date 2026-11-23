@@ -8,21 +8,21 @@ memory is searchable immediately and can be pulled into git with
 
 from __future__ import annotations
 
+import json
 import threading
 from pathlib import Path
 from urllib.parse import urlparse
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
-
 from brain.mcp_server import BrainServer, _text
 from brain.memory import KINDS
 
 from ..models import Brain, BrainVersion, MemoryProposal
 from ..storage import snapshot_root
-from ..web import api_token, get_db, settings_of
+from ..web import api_token, enforce_rate, settings_of
 
 router = APIRouter()
 _servers_lock = threading.Lock()
@@ -93,26 +93,37 @@ def mcp_get(org: str, brain: str):
 
 
 @router.post("/mcp/{org}/{brain}")
-async def mcp_post(org: str, brain: str, request: Request, db: Session = Depends(get_db)):
+async def mcp_post(org: str, brain: str, request: Request):
     origin = request.headers.get("origin")
     if origin:
         o, b = urlparse(origin), urlparse(settings_of(request).base_url)
         if (o.scheme, o.netloc) != (b.scheme, b.netloc):
             raise HTTPException(403, "origin not allowed")
-    tok = api_token(request, db, "mcp")
-    if tok.org.slug != org:
-        raise HTTPException(404, "unknown brain")
-    row = db.scalars(select(Brain).where(Brain.org_id == tok.org_id, Brain.slug == brain)).first()
-    if row is None or not row.latest_version_id:
-        raise HTTPException(404, "unknown brain (publish it first with `brain publish`)")
-    version = db.get(BrainVersion, row.latest_version_id)
+    body = await request.body()  # await I/O first; no DB connection is held across awaits
+    return await run_in_threadpool(_mcp_sync, request, org, brain, body)
+
+
+def _mcp_sync(request: Request, org: str, brain: str, body: bytes):
+    db = request.app.state.SessionLocal()
     try:
-        msg = await request.json()
+        tok = api_token(request, db, "mcp")
+        enforce_rate(db, f"mcp:{tok.id}", 600, 60)
+        if tok.org.slug != org:
+            raise HTTPException(404, "unknown brain")
+        row = db.scalars(select(Brain).where(Brain.org_id == tok.org_id, Brain.slug == brain)).first()
+        if row is None or not row.latest_version_id:
+            raise HTTPException(404, "unknown brain (publish it first with `brain publish`)")
+        version = db.get(BrainVersion, row.latest_version_id)
+        token_name, org_id = tok.name, tok.org_id
+    finally:
+        db.close()  # release the connection before the (possibly slower) MCP call
+    try:
+        msg = json.loads(body or b"null")
     except ValueError:
         return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}}, status_code=400)
-    srv = _server(request, version, tok.org_id)
+    srv = _server(request, version, org_id)
     with srv.call_lock:
-        srv.actor = f"token:{tok.name}"
+        srv.actor = f"token:{token_name}"
         if isinstance(msg, list):
             replies = [r for r in (srv.handle(m) for m in msg) if r is not None]
             return JSONResponse(replies) if replies else Response(status_code=202)

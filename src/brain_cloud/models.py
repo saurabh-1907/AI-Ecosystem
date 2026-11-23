@@ -45,7 +45,7 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(200), default="")
     password_hash: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
     email_verified_at: Mapped[Optional[dt.datetime]] = mapped_column(DateTime, nullable=True)
-    totp_secret: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    totp_secret: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)  # Fernet-encrypted (enc1:...)
     totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     totp_last_counter: Mapped[int] = mapped_column(Integer, default=0)
     recovery_codes: Mapped[list[Any]] = mapped_column(JSON, default=list)
@@ -128,6 +128,16 @@ class LoginAttempt(Base):
     email: Mapped[str] = mapped_column(String(400))  # email, or email + ":2fa" for second-factor attempts
     ip: Mapped[str] = mapped_column(String(64))
     success: Mapped[bool] = mapped_column(Boolean)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class RateEvent(Base):
+    """Sliding-window rate limiting shared by every worker process (no Redis needed)."""
+
+    __tablename__ = "rate_events"
+    __table_args__ = (Index("ix_rate_events_key_ts", "key", "created_at"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(200))
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=utcnow)
 
 
@@ -239,10 +249,12 @@ class Lead(Base):
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=utcnow)
 
 
-def make_engine(url: str):
+def make_engine(url: str, pool_size: int = 5, max_overflow: int = 5):
     kwargs: dict[str, Any] = {"pool_pre_ping": True}
     if url.startswith("sqlite"):
         kwargs["connect_args"] = {"check_same_thread": False}
+    else:
+        kwargs.update(pool_size=pool_size, max_overflow=max_overflow, pool_recycle=1800, pool_timeout=10)
     return create_engine(url, **kwargs)
 
 

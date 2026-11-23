@@ -8,7 +8,7 @@ import httpx
 from brain_cloud import mailer, security
 from brain_cloud.routes import auth as auth_routes
 
-from cloudkit import BASE, client_for, csrf, flash_of, invite_link, login, post, signup
+from cloudkit import BASE, client_for, csrf, flash_of, invite_link, login, new_pw, post, signup
 
 
 def test_public_pages_and_security_headers(client):
@@ -43,15 +43,16 @@ def test_csrf_and_origin_enforced(owner):
 def test_login_lockout(app, owner):
     c = client_for(app)
     for _ in range(auth_routes.LOCK_AFTER):
-        assert login(c, password="wrong password!!").status_code == 401
+        assert login(c, password=new_pw()).status_code == 401
     assert login(c).status_code == 429  # locked even with the right password
     assert "Too many failed attempts" in login(c).text
 
 
 def test_unknown_user_and_wrong_password_look_the_same(app, owner):
     c = client_for(app)
-    a = login(c, "nobody@acme.com", "whatever whatever")
-    b = login(c, "owner@acme.com", "whatever whatever")
+    guess = new_pw()
+    a = login(c, "nobody@acme.com", guess)
+    b = login(c, "owner@acme.com", guess)
     assert a.status_code == b.status_code == 401
     assert "Incorrect email or password" in a.text and "Incorrect email or password" in b.text
 
@@ -98,10 +99,11 @@ def test_password_reset_signs_out_everywhere(app, owner):
     assert "If an account exists" in post(c, "/forgot-password", {"email": "ghost@acme.com"}).text  # no enumeration
     link = re.search(r"https://testserver(/reset-password/\S+)", mailer.OUTBOX[-1].get_content()).group(1)
     assert post(c, link, {"password": "short"}).status_code == 400
-    assert post(c, link, {"password": "a brand new passphrase 42"}).status_code == 303
+    fresh, other = new_pw(), new_pw()
+    assert post(c, link, {"password": fresh}).status_code == 303
     assert owner.get("/app").status_code == 303  # old session revoked
-    assert post(c, link, {"password": "another new passphrase 43"}).status_code == 400  # single use
-    assert login(client_for(app), password="a brand new passphrase 42").status_code == 303
+    assert post(c, link, {"password": other}).status_code == 400  # single use
+    assert login(client_for(app), password=fresh).status_code == 303
 
 
 def test_invites_and_roles(app, owner):
@@ -109,13 +111,14 @@ def test_invites_and_roles(app, owner):
     v = client_for(app)
     page = v.get(link)
     assert "Join Acme Corp" in page.text and "viewer" in page.text
-    r = post(v, link, {"name": "Vic Viewer", "password": "viewer passphrase 99"})
+    viewer_pw = new_pw()
+    r = post(v, link, {"name": "Vic Viewer", "password": viewer_pw})
     assert r.status_code == 303 and r.headers["location"] == "/app"
     assert v.get("/app").status_code == 200
     assert post(v, "/app/settings/invites", {"email": "x@acme.com", "role": "member"}).status_code == 403
     assert v.get("/app/settings/organization").status_code == 403
     assert v.get("/app/settings/tokens").status_code == 403
-    assert post(v, link, {"name": "again", "password": "viewer passphrase 99"}).status_code == 400  # used
+    assert post(v, link, {"name": "again", "password": viewer_pw}).status_code == 400  # used
     members = owner.get("/app/settings/members").text
     assert "vic@acme.com" in members
 
@@ -143,7 +146,7 @@ def test_org_can_require_2fa(app, owner):
     post(owner, "/app/settings/organization", {"name": "Acme Corp", "require_2fa": "on"})
     link = invite_link(owner, "mia@acme.com")
     m = client_for(app)
-    post(m, link, {"name": "Mia", "password": "member passphrase 77"})
+    post(m, link, {"name": "Mia", "password": new_pw()})
     r = m.get("/app")
     assert r.status_code == 303 and r.headers["location"].startswith("/account?require_2fa=1")
     assert m.get("/account").status_code == 200
@@ -154,6 +157,9 @@ def test_contact_form_and_leads(app, client, owner):
     assert "\n" not in mailer.OUTBOX[-1]["Subject"]
     assert r.headers["location"] == "/contact/thanks"
     assert post(client, "/contact", {"name": "Bot", "email": "bot@spam.com", "website": "http://spam"}).headers["location"] == "/contact/thanks"
+    assert owner.get("/admin/leads").status_code == 404  # platform admin must verify the email first
+    verify = re.search(r"https://testserver(/verify-email/\S+)", next(m for m in mailer.OUTBOX if "Confirm" in m["Subject"]).get_content()).group(1)
+    assert owner.get(verify).status_code == 303
     assert "BigCo" in owner.get("/admin/leads").text and "spam.com" not in owner.get("/admin/leads").text
     assert client_for(app).get("/admin/leads").status_code == 404
 

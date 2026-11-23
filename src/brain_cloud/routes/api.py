@@ -7,13 +7,14 @@ import json
 import re
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..models import AuditEvent, Brain, BrainVersion, MemoryProposal, utcnow
 from ..storage import UploadError, validate_upload
-from ..web import api_token, get_db, settings_of
+from ..web import api_token, enforce_rate, get_db, settings_of
 
 router = APIRouter(prefix="/api/v1")
 SLUG_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
@@ -31,12 +32,25 @@ def me(request: Request, db: Session = Depends(get_db)):
 
 
 @router.post("/brains/{slug}/versions")
-async def publish(slug: str, request: Request, db: Session = Depends(get_db)):
+async def publish(slug: str, request: Request):
+    data = await request.body()  # await I/O first; DB work happens in the threadpool
+    return await run_in_threadpool(_with_db, request, _publish, slug, data)
+
+
+def _with_db(request: Request, fn, *args):
+    db = request.app.state.SessionLocal()
+    try:
+        return fn(request, db, *args)
+    finally:
+        db.close()
+
+
+def _publish(request: Request, db: Session, slug: str, data: bytes):
     tok = api_token(request, db, "publish")
+    enforce_rate(db, f"publish:{tok.id}", 60, 3600)
     if not SLUG_RE.match(slug) or len(slug) > 64:
         raise HTTPException(400, "brain slug must be lowercase letters, digits and single hyphens")
     s = settings_of(request)
-    data = await request.body()
     try:
         brain, summary, report, digest = validate_upload(data, s.max_upload_mb * 1024 * 1024)
     except UploadError as exc:
@@ -76,10 +90,15 @@ def _ts(value) -> dt.datetime:
 
 
 @router.post("/audit")
-async def ingest_audit(request: Request, db: Session = Depends(get_db)):
-    """Target for BRAIN_AUDIT_URL: the hook runtime POSTs one JSON record per decision."""
-    tok = api_token(request, db, "audit")
+async def ingest_audit(request: Request):
+    """Target for BRAIN_AUDIT_URL: the hook runtime ships batches of decision records."""
     body = await request.body()
+    return await run_in_threadpool(_with_db, request, _ingest, body)
+
+
+def _ingest(request: Request, db: Session, body: bytes):
+    tok = api_token(request, db, "audit")
+    enforce_rate(db, f"audit:{tok.id}", 1200, 60)
     if len(body) > 2 * 1024 * 1024:
         raise HTTPException(413, "payload too large")
     try:

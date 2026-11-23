@@ -315,11 +315,11 @@ def _tokens_page(request: Request, ctx: Ctx, db: Session, new_token: str | None 
 
 
 @router.post("/settings/tokens", dependencies=[Depends(csrf_protect)])
-async def create_token(request: Request, ctx: Ctx = Depends(require_member("member")), db: Session = Depends(get_db)):
-    form = await request.form()
-    name = str(form.get("name") or "").strip()[:100]
-    scopes = [s for s in form.getlist("scopes") if s in SCOPES]
-    days = int(form.get("expires_days") or 90)
+def create_token(request: Request, name: str = Form(""), scopes: list[str] = Form([]), expires_days: int = Form(90),
+                 ctx: Ctx = Depends(require_member("member")), db: Session = Depends(get_db)):
+    name = name.strip()[:100]
+    scopes = [s for s in scopes if s in SCOPES]
+    days = expires_days if expires_days in (0, 30, 90, 365) else 90
     if not name or not scopes:
         return redirect("/app/settings/tokens", "Give the token a name and at least one scope.", "error")
     if "publish" in scopes and not ctx.can("admin"):

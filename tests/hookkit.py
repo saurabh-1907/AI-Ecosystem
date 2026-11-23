@@ -17,9 +17,9 @@ def run_hook(root: Path, harness: str, event: str, payload: dict, sha: str | Non
         args += ["--sha256", sha]
     import os
 
-    full_env = dict(os.environ)
+    full_env = {k: v for k, v in os.environ.items() if not k.startswith("BRAIN_AUDIT")}
     full_env.update(env or {})
-    full_env["BRAIN_AUDIT_DIR"] = str(root / ".brain" / "audit")
+    full_env.setdefault("BRAIN_AUDIT_DIR", str(root / ".brain" / "audit"))
     proc = subprocess.run(args, input=json.dumps(payload), capture_output=True, text=True, cwd=root, env=full_env, timeout=60)
     assert proc.returncode == 0, proc.stderr
     return proc.stdout

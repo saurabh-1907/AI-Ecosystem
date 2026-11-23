@@ -151,7 +151,7 @@ Then set:
 * `OIDC_ALLOWED_DOMAINS` (e.g. `yourcompany.com`)
 * `OIDC_DEFAULT_ORG`: your organisation's slug, shown in **Settings → Organisation**. New SSO users join it with `OIDC_DEFAULT_ROLE`, which defaults to `member`.
 
-The login page then shows **Continue with Google** (or whatever name you set). SSO sign-ins count as the strong factor because the identity provider enforces MFA.
+The login page then shows **Continue with Google** (or whatever name you set). By default, users who turned on local two-factor are still asked for their code after SSO. If your identity provider enforces MFA for everyone (typical for Okta and Entra ID conditional access), set `OIDC_TRUST_IDP_MFA=true` so SSO sign-ins satisfy two-factor requirements on their own.
 
 ### Enforce two-factor for everyone
 
@@ -175,7 +175,8 @@ The login page then shows **Continue with Google** (or whatever name you set). S
        runs-on: ubuntu-latest
        steps:
          - uses: actions/checkout@v4
-         - run: pip install enterprise-brain && brain check && brain publish --slug my-service
+         # Proprietary package: install from your private repository (or private package index), never public PyPI.
+         - run: pip install "enterprise-brain @ git+https://x-access-token:${{ secrets.BRAIN_REPO_TOKEN }}@github.com/<your-org>/AI-Ecosystem.git" && brain check && brain publish --slug my-service
            env:
              BRAIN_CLOUD_URL: https://brain.yourcompany.com
              BRAIN_CLOUD_TOKEN: ${{ secrets.BRAIN_CLOUD_TOKEN }}
@@ -204,6 +205,9 @@ The login page then shows **Continue with Google** (or whatever name you set). S
 - [ ] SSO is configured (optional) with `OIDC_ALLOWED_DOMAINS` restricted to your domain
 - [ ] PostgreSQL backups are enabled and a restore has been tested once
 - [ ] An uptime monitor watches `https://<domain>/healthz`
+- [ ] `brain-cloud check-config` reports the schema at head; logs show JSON lines with request IDs
+- [ ] Optional: a dedicated `ENCRYPTION_KEY` is set and stored in your password manager (protects 2FA seeds independently of `SECRET_KEY`)
+- [ ] An independent penetration test is booked before the first enterprise customer goes live
 - [ ] `PLATFORM_ADMIN_EMAILS` and `CONTACT_EMAIL` are set, so demo requests reach you
 - [ ] Before a public launch, add a privacy policy and terms of service written for your company (not included)
 
@@ -223,6 +227,13 @@ The login page then shows **Continue with Google** (or whatever name you set). S
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | for SSO | | OpenID Connect provider |
 | `OIDC_NAME`, `OIDC_ALLOWED_DOMAINS`, `OIDC_DEFAULT_ORG`, `OIDC_DEFAULT_ROLE` | | `SSO`, any, none, `member` | SSO behaviour |
 | `SESSION_IDLE_HOURS`, `SESSION_MAX_DAYS` | | `12`, `7` | session lifetime |
+| `OIDC_TRUST_IDP_MFA` | | `false` | `true` lets SSO sign-ins satisfy two-factor requirements (only if your IdP enforces MFA) |
+| `ENCRYPTION_KEY` | | derived from `SECRET_KEY` | Fernet key that encrypts TOTP seeds at rest |
+| `FORWARDED_ALLOW_IPS` | | `127.0.0.1` | proxies whose `X-Forwarded-For` is trusted (`*` only when the app is reachable solely through your proxy, as on Render and in `deploy/vps`) |
+| `AUDIT_RETENTION_DAYS` | | `365` | audit events older than this are purged daily |
+| `DB_POOL_SIZE`, `DB_MAX_OVERFLOW` | | `5`, `5` | database connections per worker |
+| `LOG_FORMAT` | | `json` in production | `json` or `text` |
+| `MAINTENANCE` | | `on` | `off` disables the built-in daily housekeeping |
 | `MAX_UPLOAD_MB` | | `10` | largest brain archive |
 | `WEB_CONCURRENCY`, `PORT` | | `2`, `8000` | server workers and port |
 | `DATA_DIR` | | `/data` | disposable cache of extracted brain snapshots |
@@ -254,7 +265,8 @@ The login page then shows **Continue with Google** (or whatever name you set). S
 
 ## Operating notes
 
-* **Scaling.** The container is stateless, so you can run more instances behind the load balancer. Login lockout lives in the database and works across instances. Sign-up and contact-form throttles are per instance.
-* **Schema changes.** Tables are created automatically on start. Adopt Alembic migrations before the first schema change after go-live (on the roadmap).
-* **Audit retention.** Events are kept until you delete them. Add a scheduled `DELETE FROM audit_events WHERE ts < now() - interval '180 days'` to match your retention policy.
+* **Capacity.** One instance is enough for a small or mid-size user base: a single 2-worker container handled about 520 page requests/s and about 5,700 audit events/s in load tests. Grow vertically first (bigger instance, `WEB_CONCURRENCY`). The app is stateless, and rate limits, lockouts and sessions live in PostgreSQL, so a second instance later is a configuration change.
+* **Schema changes.** These are versioned with Alembic. `brain-cloud serve` applies pending migrations (under a PostgreSQL lock) before serving, so every deploy upgrades safely.
+* **Housekeeping and retention.** A daily job inside the app purges expired sessions, tokens and invites, plus audit events older than `AUDIT_RETENTION_DAYS`. Run it manually with `brain-cloud maintenance`.
+* **Backups and restore.** See [Engineering and security](07-engineering-and-security.md#4-operating-one-production-instance).
 * **Logs.** The app writes to stdout, so use your platform's log viewer. Hook failures and email errors are logged with context.

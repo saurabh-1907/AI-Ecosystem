@@ -27,7 +27,11 @@ def send(settings: Settings, to: str, subject: str, body: str) -> bool:
     OUTBOX.append(msg)
     del OUTBOX[:-50]
     if not settings.smtp_enabled:
-        log.warning("SMTP not configured; email to %s not sent. Subject: %s\n%s", to, subject, body)
+        if settings.production:
+            # Never log bodies in production: they contain password-reset and invitation links.
+            log.error("SMTP not configured; email to %s not sent (subject: %s)", to, subject)
+        else:
+            log.warning("SMTP not configured; email to %s not sent. Subject: %s\n%s", to, subject, body)
         return False
     try:
         if settings.smtp_port == 465:

@@ -53,11 +53,19 @@ class Settings:
     oidc_allowed_domains: list[str] = field(default_factory=list)
     oidc_default_org: str = ""
     oidc_default_role: str = "member"
+    # SSO users who enabled local 2FA are still asked for it, unless the IdP is trusted to enforce MFA.
+    oidc_trust_idp_mfa: bool = False
+    # encryption of secrets stored in the database (TOTP seeds); defaults to a key derived from SECRET_KEY
+    encryption_key: str = ""
     # sessions / limits
     session_idle_hours: int = 12
     session_max_days: int = 7
     max_upload_mb: int = 10
     platform_admin_emails: list[str] = field(default_factory=list)
+    audit_retention_days: int = 365
+    db_pool_size: int = 5
+    db_max_overflow: int = 5
+    log_format: str = "json"  # json | text
     docs_dir: Path = Path(__file__).resolve().parents[2] / "docs"
     readme_path: Path = Path(__file__).resolve().parents[2] / "README.md"
 
@@ -124,6 +132,12 @@ def load_settings(**overrides) -> Settings:
         oidc_allowed_domains=_list("OIDC_ALLOWED_DOMAINS"),
         oidc_default_org=env.get("OIDC_DEFAULT_ORG", ""),
         oidc_default_role=env.get("OIDC_DEFAULT_ROLE", "member"),
+        oidc_trust_idp_mfa=_bool("OIDC_TRUST_IDP_MFA", False),
+        encryption_key=env.get("ENCRYPTION_KEY", ""),
+        audit_retention_days=int(env.get("AUDIT_RETENTION_DAYS", "365")),
+        db_pool_size=int(env.get("DB_POOL_SIZE", "5")),
+        db_max_overflow=int(env.get("DB_MAX_OVERFLOW", "5")),
+        log_format=env.get("LOG_FORMAT", "json" if env.get("ENVIRONMENT") == "production" else "text"),
         session_idle_hours=int(env.get("SESSION_IDLE_HOURS", "12")),
         session_max_days=int(env.get("SESSION_MAX_DAYS", "7")),
         max_upload_mb=int(env.get("MAX_UPLOAD_MB", "10")),
