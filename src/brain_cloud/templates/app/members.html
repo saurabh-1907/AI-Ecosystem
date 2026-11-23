@@ -1,0 +1,48 @@
+{% extends "app/_layout.html" %}
+{% block page_title %}Members{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Settings</h1></div>
+{% include "app/_settings_tabs.html" %}
+{% if message %}<div class="alert alert-info">{{ message }}</div>{% endif %}
+{% if new_link %}
+<div class="card"><h3>Invitation link</h3><p class="small muted">Valid for 7 days, single use. Send it privately.</p>
+  <div class="copy"><input id="invite-link" type="text" readonly value="{{ new_link }}"><button class="btn btn-sm" data-copy="invite-link">Copy</button></div></div>
+{% endif %}
+{% if auth.can('admin') %}
+<div class="card">
+  <h3>Invite someone</h3>
+  <form method="post" action="/app/settings/invites" class="row">
+    {{ csrf_field() }}
+    <input type="email" name="email" placeholder="name@company.com" required class="grow" aria-label="Email">
+    <select name="role" aria-label="Role">{% for r in roles if r != 'owner' or auth.role == 'owner' %}<option value="{{ r }}" {{ 'selected' if r == 'member' }}>{{ r }}</option>{% endfor %}</select>
+    <button class="btn btn-primary">Send invite</button>
+  </form>
+  <p class="hint">Owners manage everything. Admins manage members, tokens and memory review. Members create their own tokens. Viewers have read-only access.</p>
+</div>
+{% endif %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Member</th><th>Role</th><th>2FA</th><th>Last sign-in</th><th></th></tr></thead>
+  <tbody>
+  {% for m, u in members %}
+  <tr>
+    <td><strong>{{ u.name or u.email }}</strong><div class="small muted">{{ u.email }}</div></td>
+    <td>
+      {% if auth.can('admin') and u.id != auth.user.id %}
+      <form method="post" action="/app/settings/members/{{ m.id }}/role" class="row">{{ csrf_field() }}
+        <select name="role" data-autosubmit aria-label="Role for {{ u.email }}">{% for r in roles %}<option value="{{ r }}" {{ 'selected' if r == m.role }}>{{ r }}</option>{% endfor %}</select>
+        <noscript><button class="btn btn-sm">Save</button></noscript></form>
+      {% else %}<span class="badge badge-brand">{{ m.role }}</span>{% endif %}
+    </td>
+    <td>{% if u.totp_enabled %}<span class="badge badge-ok">on</span>{% else %}<span class="badge">off</span>{% endif %}</td>
+    <td>{{ when(u.last_login_at) }}</td>
+    <td class="right">{% if auth.can('admin') and u.id != auth.user.id %}<form method="post" action="/app/settings/members/{{ m.id }}/remove" class="inline" data-confirm="Remove {{ u.email }} from {{ auth.org.name }}?">{{ csrf_field() }}<button class="btn btn-sm btn-danger">Remove</button></form>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% if invites %}
+<div class="card"><h3>Pending invitations</h3>
+  <div class="table-wrap"><table><thead><tr><th>Email</th><th>Role</th><th>Expires</th><th></th></tr></thead>
+  <tbody>{% for i in invites %}<tr><td>{{ i.email }}</td><td>{{ i.role }}</td><td>{{ when(i.expires_at) }}</td><td class="right">{% if auth.can('admin') %}<form method="post" action="/app/settings/invites/{{ i.id }}/revoke" class="inline">{{ csrf_field() }}<button class="btn btn-sm">Revoke</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+</div>{% endif %}
+{% endblock %}

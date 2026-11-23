@@ -1,0 +1,7 @@
+{% extends "auth/_layout.html" %}
+{% block title %}{{ title }} · {{ settings.site_name }}{% endblock %}
+{% block card %}
+<h1>{{ title }}</h1>
+<p class="muted">{{ message }}</p>
+<a class="btn btn-block" href="/login">Go to sign in</a>
+{% endblock %}

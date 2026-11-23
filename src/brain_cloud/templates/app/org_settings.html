@@ -1,0 +1,22 @@
+{% extends "app/_layout.html" %}
+{% block page_title %}Organisation{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Settings</h1></div>
+{% include "app/_settings_tabs.html" %}
+<div class="card">
+  <form method="post" action="/app/settings/organization">
+    {{ csrf_field() }}
+    <div class="field"><label for="oname">Organisation name</label><input id="oname" name="name" type="text" maxlength="200" value="{{ auth.org.name }}"></div>
+    <dl class="kv"><dt>Slug</dt><dd class="mono">{{ auth.org.slug }}</dd><dt>MCP base URL</dt><dd class="mono small">{{ settings.base_url }}/mcp/{{ auth.org.slug }}/&lt;brain&gt;</dd></dl>
+    <hr>
+    <label class="check"><input type="checkbox" name="require_2fa" {{ 'checked' if auth.org.require_2fa }} {{ 'disabled' if auth.role != 'owner' }}>
+      <span>Require two-factor authentication for every member<div class="hint">Members without 2FA are sent to set it up before they can use the dashboard. SSO sign-ins count as the strong factor.{% if auth.role != 'owner' %} Only owners can change this.{% endif %}</div></span></label>
+    {% if auth.role != 'owner' and auth.org.require_2fa %}<input type="hidden" name="require_2fa" value="on">{% endif %}
+    <button class="btn btn-primary mt">Save</button>
+  </form>
+</div>
+<div class="card"><h3>Single sign-on</h3>
+  {% if settings.oidc_enabled %}<p><span class="badge badge-ok">enabled</span> {{ settings.oidc_name }} ({{ settings.oidc_issuer }}){% if settings.oidc_allowed_domains %}. Allowed domains: {{ settings.oidc_allowed_domains|join(', ') }}{% endif %}.</p>
+  {% else %}<p class="muted">Not configured. Set <code>OIDC_ISSUER</code>, <code>OIDC_CLIENT_ID</code> and <code>OIDC_CLIENT_SECRET</code> on the server to enable Google, Microsoft Entra ID, Okta or any OpenID Connect provider.</p>{% endif %}
+</div>
+{% endblock %}

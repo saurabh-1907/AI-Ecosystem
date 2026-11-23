@@ -1,0 +1,11 @@
+{% extends "app/_layout.html" %}
+{% block page_title %}No organisation{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>You're not in an organisation yet</h1>
+  <p class="muted">Ask an administrator to invite {{ auth.user.email }}.</p>
+  {% if can_create %}
+  <form method="post" action="/app/organizations" class="row">{{ csrf_field() }}<input type="text" name="name" placeholder="Organisation name" required class="grow"><button class="btn btn-primary">Create organisation</button></form>
+  {% endif %}
+</div>
+{% endblock %}

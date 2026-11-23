@@ -1,0 +1,30 @@
+{% extends "app/_layout.html" %}
+{% block page_title %}Brains{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Brains</h1><p class="muted">Each brain is a published snapshot of a repository's <code>.brain/</code>, with everything it inherits from your organisation brain.</p></div></div>
+{% if brains %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Brain</th><th>Latest version</th><th>Skills</th><th>Agents</th><th>Policy rules</th><th>Published</th></tr></thead>
+  <tbody>
+  {% for b, v in brains %}
+  <tr>
+    <td><a href="/app/brains/{{ b.slug }}"><strong>{{ b.name }}</strong></a><div class="small muted mono">{{ b.slug }}</div></td>
+    <td>{% if v %}v{{ v.number }} <span class="small muted mono">{{ v.digest[:10] }}</span>{% else %}-{% endif %}</td>
+    <td>{{ v.summary.skills|length if v else 0 }}</td>
+    <td>{{ v.summary.agents|length if v else 0 }}</td>
+    <td>{{ (v.summary.policy.shell_deny|length + v.summary.policy.shell_ask|length) if v else 0 }}</td>
+    <td>{{ when(v.created_at if v else None) }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endif %}
+<div class="card">
+  <h3>Publish a brain</h3>
+  <p class="muted">From the repository that contains <code>.brain/</code>, using a token with the <code>publish</code> scope (<a href="/app/settings/tokens">create one</a>). Run it in CI on every merge to main.</p>
+<pre><code id="publish-cmd">pip install enterprise-brain
+export BRAIN_CLOUD_TOKEN=ebk_...
+brain publish --url {{ settings.base_url }} --slug &lt;brain-name&gt;</code></pre>
+  <button class="btn btn-sm" data-copy="publish-cmd">Copy</button>
+</div>
+{% endblock %}

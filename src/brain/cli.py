@@ -248,6 +248,8 @@ def cmd_mcp(args) -> int:
 def cmd_memory(args) -> int:
     from .memory import MemoryStore
 
+    if args.action == "pull":
+        return cmd_memory_pull(args)
     store = MemoryStore(_root(args))
     if args.action == "search":
         hits = store.search(" ".join(args.text), limit=args.limit)
@@ -286,6 +288,93 @@ def cmd_audit(args) -> int:
         print("\nRecent blocks:")
         for r in denies[-10:]:
             print(f"  {r['ts']} {r['harness']} {r.get('tool') or r['event']}: {r.get('reason')}")
+    return 0
+
+
+def _cloud_request(url: str, token: str, method: str = "GET", data: bytes | None = None, headers: dict | None = None) -> tuple[int, dict]:
+    import urllib.error
+    import urllib.request
+
+    req = urllib.request.Request(url, data=data, method=method, headers={"Authorization": f"Bearer {token}", "User-Agent": f"enterprise-brain/{__version__}", **(headers or {})})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return resp.status, json.loads(resp.read() or b"{}")
+    except urllib.error.HTTPError as exc:
+        try:
+            return exc.code, json.loads(exc.read() or b"{}")
+        except ValueError:
+            return exc.code, {"error": exc.reason}
+
+
+def _cloud_args(args) -> tuple[str, str]:
+    url = (args.url or os.environ.get("BRAIN_CLOUD_URL", "")).rstrip("/")
+    token = args.token or os.environ.get("BRAIN_CLOUD_TOKEN", "")
+    if not url or not token:
+        raise SystemExit("set --url/--token or BRAIN_CLOUD_URL/BRAIN_CLOUD_TOKEN")
+    if not url.startswith("https://") and not url.startswith(("http://localhost", "http://127.0.0.1")):
+        raise SystemExit("refusing to send a token over plain http to a non-local host")
+    return url, token
+
+
+def cmd_export(args) -> int:
+    from .exporter import export_flat
+
+    brain = _load(args)
+    if brain.errors:
+        return 1
+    out = export_flat(brain, Path(args.dest))
+    print(f"Exported flattened brain to {out}")
+    return 0
+
+
+def cmd_publish(args) -> int:
+    import subprocess
+    import tempfile
+
+    from .exporter import export_flat, tar_brain
+
+    brain = _load(args)
+    if brain.errors:
+        return 1
+    url, token = _cloud_args(args)
+    slug = args.slug or brain.name
+    with tempfile.TemporaryDirectory() as tmp:
+        export_flat(brain, Path(tmp))
+        archive = tar_brain(Path(tmp))
+    source = {}
+    for key, cmd in (("git_commit", ["git", "rev-parse", "HEAD"]), ("git_branch", ["git", "rev-parse", "--abbrev-ref", "HEAD"])):
+        try:
+            source[key] = subprocess.run(cmd, cwd=brain.root, capture_output=True, text=True, timeout=5).stdout.strip()
+        except OSError:
+            pass
+    status, body = _cloud_request(f"{url}/api/v1/brains/{slug}/versions", token, "POST", archive,
+                                  {"Content-Type": "application/gzip", "X-Brain-Source": json.dumps(source)})
+    if status >= 300:
+        print(f"publish failed ({status}): {body.get('error')}", file=sys.stderr)
+        for d in body.get("details") or []:
+            print(f"  {d}", file=sys.stderr)
+        return 1
+    state = "unchanged (same digest)" if body.get("unchanged") else f"published v{body['version']}"
+    print(f"{slug}: {state} -> {body.get('url')}")
+    return 0
+
+
+def cmd_memory_pull(args) -> int:
+    from .memory import MemoryStore
+
+    root = _root(args)
+    url, token = _cloud_args(args)
+    slug = args.slug or loader.load(root).name
+    status, body = _cloud_request(f"{url}/api/v1/brains/{slug}/memory-proposals?status=approved", token)
+    if status >= 300:
+        print(f"pull failed ({status}): {body.get('error')}", file=sys.stderr)
+        return 1
+    store = MemoryStore(root)
+    for p in body.get("proposals", []):
+        path = store.write(p["title"], p["content"], kind=p["kind"], tags=p.get("tags") or [], author=p.get("proposed_by"))
+        _cloud_request(f"{url}/api/v1/memory-proposals/{p['id']}/exported", token, "POST", b"")
+        print(f"  + {path.relative_to(root)}")
+    print(f"Pulled {len(body.get('proposals', []))} approved memory entries. Commit them in a pull request.")
     return 0
 
 
@@ -365,12 +454,26 @@ def build_parser() -> argparse.ArgumentParser:
     m = msub.add_parser("search")
     m.add_argument("text", nargs="+")
     m.add_argument("--limit", type=int, default=5)
+    m = msub.add_parser("pull", help="write approved memory proposals from the cloud into .brain/memory")
+    m.add_argument("--url")
+    m.add_argument("--token")
+    m.add_argument("--slug")
     m = msub.add_parser("add")
     m.add_argument("--title", required=True)
     m.add_argument("--kind", default="fact")
     m.add_argument("--tag", action="append")
     m.add_argument("text", nargs="+")
     p.set_defaults(fn=cmd_memory)
+
+    p = sub.add_parser("export", help="write the resolved brain (with everything it extends) as one flat .brain/")
+    p.add_argument("dest")
+    p.set_defaults(fn=cmd_export)
+
+    p = sub.add_parser("publish", help="publish this brain to Enterprise Brain Cloud")
+    p.add_argument("--url", help="cloud base URL (or BRAIN_CLOUD_URL)")
+    p.add_argument("--token", help="API token with the publish scope (or BRAIN_CLOUD_TOKEN)")
+    p.add_argument("--slug", help="brain name in the cloud (default: brain.yaml name)")
+    p.set_defaults(fn=cmd_publish)
 
     p = sub.add_parser("audit", help="summarise the cross-harness audit log")
     p.add_argument("--days", type=int, default=7)

@@ -309,7 +309,7 @@ def _rules(items: Any, locked: bool) -> list[Rule]:
         if isinstance(item, str):
             out.append(Rule(pattern=item, reason="blocked by policy", locked=locked))
         elif isinstance(item, dict) and item.get("pattern"):
-            out.append(Rule(pattern=str(item["pattern"]), reason=str(item.get("reason", "blocked by policy")), locked=locked))
+            out.append(Rule(pattern=str(item["pattern"]), reason=str(item.get("reason", "blocked by policy")), locked=locked or bool(item.get("locked"))))
     return out
 
 

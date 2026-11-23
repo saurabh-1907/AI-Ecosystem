@@ -8,7 +8,7 @@ from pathlib import Path
 from brain import compiler, loader
 from brain.importers.claude import import_claude
 
-from conftest import run_hook
+from hookkit import run_hook
 
 
 def _claude_repo(root: Path) -> None:

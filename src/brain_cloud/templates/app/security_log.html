@@ -1,0 +1,12 @@
+{% extends "app/_layout.html" %}
+{% block page_title %}Security log{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Settings</h1></div>
+{% include "app/_settings_tabs.html" %}
+<div class="table-wrap"><table>
+  <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Details</th><th>IP</th></tr></thead>
+  <tbody>{% for e in rows %}<tr><td class="small">{{ when(e.created_at) }}</td><td class="small">{{ e.actor }}</td><td><span class="badge {{ 'badge-bad' if 'failed' in e.action or 'locked' in e.action or 'denied' in e.action else '' }}">{{ e.action }}</span></td>
+  <td class="small mono wrap">{% for k, v in e.detail.items() if v is not none %}{{ k }}={{ v }}{{ ' ' }}{% endfor %}</td><td class="small mono">{{ e.ip }}</td></tr>
+  {% else %}<tr><td colspan="5" class="empty">No events yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

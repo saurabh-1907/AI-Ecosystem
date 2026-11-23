@@ -11,7 +11,7 @@ import pytest
 from brain import compiler, loader
 from brain.runtime import brain_hook as rt
 
-from conftest import run_hook
+from hookkit import run_hook
 
 
 # ----------------------------------------------------------------------------- unit

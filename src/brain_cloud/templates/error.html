@@ -1,0 +1,9 @@
+{% extends "public/_layout.html" %}
+{% block title %}{{ title }} · {{ settings.site_name }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container center">
+  <h1>{{ title }}</h1>
+  <p class="muted">{{ detail }}</p>
+  <p class="row"><a class="btn" href="/app">Dashboard</a> <a class="btn btn-primary" href="/">Home</a></p>
+</div></section>
+{% endblock %}

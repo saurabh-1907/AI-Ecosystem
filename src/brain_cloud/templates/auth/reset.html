@@ -1,0 +1,11 @@
+{% extends "auth/_layout.html" %}
+{% block title %}Choose a new password · {{ settings.site_name }}{% endblock %}
+{% block card %}
+<h1>Choose a new password</h1>
+{{ error_box(error) }}
+<form method="post" action="/reset-password/{{ token }}">
+  {{ csrf_field() }}
+  <div class="field"><label for="password">New password</label><input id="password" name="password" type="password" required minlength="12" autocomplete="new-password" autofocus><div class="hint">At least 12 characters. You'll be signed out everywhere.</div></div>
+  <button class="btn btn-primary btn-block">Update password</button>
+</form>
+{% endblock %}

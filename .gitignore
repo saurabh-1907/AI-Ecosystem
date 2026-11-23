@@ -10,3 +10,7 @@ dist/
 .brain/.index/
 examples/**/.brain/audit/
 examples/**/.brain/.index/
+# brain cloud local dev
+brain-cloud.db
+/data/
+deploy/vps/.env

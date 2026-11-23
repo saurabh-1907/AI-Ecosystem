@@ -1,0 +1,14 @@
+{% extends "auth/_layout.html" %}
+{% block title %}Two-factor authentication · {{ settings.site_name }}{% endblock %}
+{% block card %}
+<h1>Two-factor authentication</h1>
+<p class="muted small">Enter the 6-digit code from your authenticator app, or one of your recovery codes.</p>
+{{ error_box(error) }}
+<form method="post" action="/login/2fa">
+  {{ csrf_field() }}
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="field"><label for="code">Code</label><input id="code" name="code" type="text" class="code-input" required autocomplete="one-time-code" inputmode="numeric" maxlength="12" autofocus></div>
+  <button class="btn btn-primary btn-block">Verify</button>
+</form>
+<form method="post" action="/logout" class="center">{{ csrf_field() }}<button class="btn-link small">Cancel and sign out</button></form>
+{% endblock %}
