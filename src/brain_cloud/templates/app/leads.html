@@ -1,0 +1,10 @@
+{% extends "app/_layout.html" %}
+{% block page_title %}Demo requests{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Demo requests</h1></div>
+<div class="table-wrap"><table>
+  <thead><tr><th>When</th><th>Name</th><th>Email</th><th>Company</th><th>Message</th></tr></thead>
+  <tbody>{% for l in rows %}<tr><td class="small">{{ when(l.created_at) }}</td><td>{{ l.name }}</td><td><a href="mailto:{{ l.email }}">{{ l.email }}</a></td><td>{{ l.company }}</td><td class="small wrap">{{ l.message }}</td></tr>
+  {% else %}<tr><td colspan="5" class="empty">No requests yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

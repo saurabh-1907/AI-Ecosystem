@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{% block page_title %}Dashboard{% endblock %} · {{ settings.site_name }}{% endblock %}
+{% block body %}
+<div class="mobile-bar">
+  <a class="logo" href="/app"><span class="logo-mark" aria-hidden="true"></span>{{ settings.site_name }}</a>
+  <button class="btn btn-sm" data-toggle="sidebar">Menu</button>
+</div>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <a class="logo" href="/app"><span class="logo-mark" aria-hidden="true"></span>{{ settings.site_name }}</a>
+    {% if auth.org and orgs|length > 1 %}
+    <form method="post" action="/app/switch-org">
+      {{ csrf_field() }}
+      <label for="org-switch" class="sr-only">Organisation</label>
+      <select id="org-switch" name="org_id" data-autosubmit>
+        {% for slug, name, oid in orgs %}<option value="{{ oid }}" {{ 'selected' if auth.org and oid == auth.org.id }}>{{ name }}</option>{% endfor %}
+      </select>
+      <noscript><button class="btn btn-sm">Switch</button></noscript>
+    </form>
+    {% elif auth.org %}
+    <div class="badge badge-brand">{{ auth.org.name }} · {{ auth.role }}</div>
+    {% endif %}
+    <nav class="side-nav">
+      {% if auth.org %}
+      <a href="/app" class="{{ 'active' if nav == 'overview' }}">Overview</a>
+      <a href="/app/brains" class="{{ 'active' if nav == 'brains' }}">Brains</a>
+      <a href="/app/memory" class="{{ 'active' if nav == 'memory' }}">Memory</a>
+      <a href="/app/audit" class="{{ 'active' if nav == 'audit' }}">Audit log</a>
+      <div class="group">Settings</div>
+      <a href="/app/settings/members" class="{{ 'active' if tab == 'members' }}">Members</a>
+      {% if auth.can('member') %}<a href="/app/settings/tokens" class="{{ 'active' if tab == 'tokens' }}">API tokens</a>{% endif %}
+      {% if auth.can('admin') %}
+      <a href="/app/settings/organization" class="{{ 'active' if tab == 'organization' }}">Organisation</a>
+      <a href="/app/settings/security-log" class="{{ 'active' if tab == 'security' }}">Security log</a>
+      {% endif %}
+      {% endif %}
+      <div class="group">You</div>
+      <a href="/account" class="{{ 'active' if nav == 'account' }}">Account &amp; security</a>
+      <a href="/docs">Documentation</a>
+      {% if auth.user.email in settings.platform_admin_emails %}<a href="/admin/leads" class="{{ 'active' if nav == 'leads' }}">Demo requests</a>{% endif %}
+    </nav>
+    <div class="side-foot">
+      <div class="small"><strong>{{ auth.user.name or auth.user.email }}</strong></div>
+      <div class="small muted">{{ auth.user.email }}</div>
+      <form method="post" action="/logout" class="inline">{{ csrf_field() }}<button class="btn-link small">Sign out</button></form>
+    </div>
+  </aside>
+  <main class="main">
+    {{ flash_box(flash) }}
+    {% if not auth.user.email_verified_at %}
+    <div class="alert alert-warn row between">
+      <span>Please confirm your email address. Check your inbox for the link.</span>
+      <form method="post" action="/account/resend-verification" class="inline">{{ csrf_field() }}<button class="btn btn-sm">Resend email</button></form>
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

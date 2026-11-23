@@ -1,0 +1,75 @@
+{% extends "app/_layout.html" %}
+{% block page_title %}Account{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Account &amp; security</h1><p class="muted">{{ user.email }}</p></div></div>
+{% if request.query_params.get('require_2fa') or (require_2fa and not user.totp_enabled) %}
+<div class="alert alert-warn">{{ require_2fa|join(', ') }} requires two-factor authentication. Set it up below to continue.</div>
+{% endif %}
+<div class="grid g2">
+  <div class="card">
+    <h3>Profile</h3>
+    <form method="post" action="/account/profile">{{ csrf_field() }}
+      <div class="field"><label for="pname">Name</label><input id="pname" name="name" type="text" maxlength="200" value="{{ user.name }}"></div>
+      <button class="btn">Save</button>
+    </form>
+  </div>
+  <div class="card">
+    <h3>Password</h3>
+    {{ error_box(password_error) }}
+    <form method="post" action="/account/password">{{ csrf_field() }}
+      {% if user.password_hash %}<div class="field"><label for="cur">Current password</label><input id="cur" name="current" type="password" autocomplete="current-password" required></div>{% endif %}
+      <div class="field"><label for="newp">New password</label><input id="newp" name="new" type="password" autocomplete="new-password" minlength="12" required><div class="hint">At least 12 characters. Other sessions will be signed out.</div></div>
+      <button class="btn">{{ 'Change password' if user.password_hash else 'Set a password' }}</button>
+    </form>
+  </div>
+</div>
+
+<div class="card" id="2fa">
+  <h3>Two-factor authentication {% if user.totp_enabled %}<span class="badge badge-ok">on</span>{% else %}<span class="badge">off</span>{% endif %}</h3>
+  {{ error_box(twofa_error) }}
+  {% if recovery_codes %}
+  <div class="alert alert-warn">Save these recovery codes somewhere safe. Each works once if you lose your phone. They won't be shown again.</div>
+  <div class="secret codes" id="rcodes">{% for c in recovery_codes %}<span>{{ c }}</span>{% endfor %}</div>
+  <p class="mt"><button class="btn btn-sm" data-copy="rcodes">Copy codes</button></p>
+  {% endif %}
+  {% if setup %}
+  <div class="split">
+    <div><img class="qr" src="{{ setup.qr }}" alt="QR code for your authenticator app"></div>
+    <div>
+      <p>Scan the QR code with an authenticator app (1Password, Authy, Google Authenticator, Microsoft Authenticator), or enter this key:</p>
+      <p class="secret">{{ setup.secret }}</p>
+      <form method="post" action="/account/2fa/confirm">{{ csrf_field() }}
+        <div class="field"><label for="tcode">6-digit code</label><input id="tcode" name="code" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></div>
+        <button class="btn btn-primary">Turn on two-factor</button>
+      </form>
+    </div>
+  </div>
+  {% elif user.totp_enabled %}
+  <p class="muted">Recovery codes left: {{ user.recovery_codes|length }}.</p>
+  <div class="grid g2">
+    <form method="post" action="/account/2fa/recovery-codes">{{ csrf_field() }}
+      <div class="field"><label for="rc">Current code</label><input id="rc" name="code" class="code-input" inputmode="numeric" maxlength="6" required></div>
+      <button class="btn">Generate new recovery codes</button></form>
+    {% if not require_2fa %}
+    <form method="post" action="/account/2fa/disable" data-confirm="Turn off two-factor authentication?">{{ csrf_field() }}
+      {% if user.password_hash %}<div class="field"><label for="dpw">Password</label><input id="dpw" name="password" type="password" autocomplete="current-password" required></div>{% endif %}
+      <div class="field"><label for="dc">Current code</label><input id="dc" name="code" class="code-input" inputmode="numeric" maxlength="6" required></div>
+      <button class="btn btn-danger">Turn off</button></form>
+    {% endif %}
+  </div>
+  {% else %}
+  <p class="muted">Protect your account with a one-time code from your phone in addition to your password.</p>
+  <form method="post" action="/account/2fa/start">{{ csrf_field() }}<button class="btn btn-primary">Set up two-factor authentication</button></form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="row between"><h3>Active sessions</h3>
+    <form method="post" action="/account/sessions/revoke-others" class="inline">{{ csrf_field() }}<button class="btn btn-sm">Sign out other sessions</button></form></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Device</th><th>IP</th><th>Method</th><th>Started</th><th>Last active</th><th></th></tr></thead>
+    <tbody>{% for s in sessions %}<tr><td class="small wrap">{{ s.user_agent[:90] }}{% if s.id == current_id %} <span class="badge badge-brand">this device</span>{% endif %}</td><td class="mono small">{{ s.ip }}</td><td class="small">{{ s.auth_method }}</td><td>{{ when(s.created_at) }}</td><td>{{ when(s.last_seen_at) }}</td>
+    <td class="right"><form method="post" action="/account/sessions/{{ s.id }}/revoke" class="inline">{{ csrf_field() }}<button class="btn btn-sm">Sign out</button></form></td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

@@ -1,0 +1,6 @@
+<div class="tabs">
+  <a href="/app/settings/members" class="{{ 'active' if tab == 'members' }}">Members</a>
+  {% if auth.can('member') %}<a href="/app/settings/tokens" class="{{ 'active' if tab == 'tokens' }}">API tokens</a>{% endif %}
+  {% if auth.can('admin') %}<a href="/app/settings/organization" class="{{ 'active' if tab == 'organization' }}">Organisation</a>
+  <a href="/app/settings/security-log" class="{{ 'active' if tab == 'security' }}">Security log</a>{% endif %}
+</div>

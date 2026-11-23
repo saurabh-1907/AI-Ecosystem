@@ -1,0 +1,92 @@
+{% extends "app/_layout.html" %}
+{% block page_title %}{{ brain.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ brain.name }}</h1><p class="muted">{{ brain.description }}</p></div>
+  {% if latest %}<span class="badge badge-brand">v{{ latest.number }} · {{ latest.digest[:12] }}</span>{% endif %}
+</div>
+{% if not latest %}<div class="alert alert-info">No versions published yet.</div>{% else %}
+{% set s = latest.summary %}
+<div class="grid g4">
+  <div class="card stat"><div class="num">{{ s.skills|length }}</div><div class="lbl">Skills</div></div>
+  <div class="card stat"><div class="num">{{ s.agents|length }}</div><div class="lbl">Subagents</div></div>
+  <div class="card stat"><div class="num">{{ s.mcp|length }}</div><div class="lbl">MCP servers</div></div>
+  <div class="card stat"><div class="num">{{ s.memories }}</div><div class="lbl">Memory entries</div></div>
+</div>
+
+<div class="card">
+  <h3>Connect your agents</h3>
+  <p class="muted small">Create a token with the <code>mcp</code> scope, then add this endpoint. Every harness gets the same memory, skills and policy checks.</p>
+  <div class="copy"><input id="mcp-url" type="text" readonly value="{{ mcp_url }}"><button class="btn btn-sm" data-copy="mcp-url">Copy</button></div>
+  <div class="grid g2 mt">
+<pre><code># Claude Code
+claude mcp add --transport http brain {{ mcp_url }} \
+  --header "Authorization: Bearer $BRAIN_TOKEN"</code></pre>
+<pre><code># Codex: ~/.codex/config.toml
+[mcp_servers.brain]
+url = "{{ mcp_url }}"
+bearer_token_env_var = "BRAIN_TOKEN"</code></pre>
+<pre><code># Gemini CLI: .gemini/settings.json
+"mcpServers": { "brain": {
+  "httpUrl": "{{ mcp_url }}",
+  "headers": { "Authorization": "Bearer ${BRAIN_TOKEN}" } } }</code></pre>
+<pre><code># Hook audit trail, every harness
+export BRAIN_AUDIT_URL={{ settings.base_url }}/api/v1/audit
+export BRAIN_AUDIT_TOKEN=ebk_...   # 'audit' scope</code></pre>
+  </div>
+</div>
+
+<div class="grid g2">
+  <div class="card"><h3>Skills</h3>
+    {% for sk in s.skills %}<div class="mt-s"><strong>{{ sk.name }}</strong> {% if sk.invocation != 'both' %}<span class="badge">{{ sk.invocation }}-invoked</span>{% endif %}<div class="small muted">{{ sk.description }}</div></div>{% else %}<p class="muted">None</p>{% endfor %}
+  </div>
+  <div class="card"><h3>Subagents</h3>
+    {% for a in s.agents %}<div class="mt-s"><strong>{{ a.name }}</strong> <span class="badge badge-brand">{{ a.model }}</span>{% if a.tools is not none %} <span class="badge">{{ a.tools|join(', ') or 'no tools' }}</span>{% endif %}<div class="small muted">{{ a.description }}</div></div>{% else %}<p class="muted">None</p>{% endfor %}
+  </div>
+</div>
+
+<div class="card"><h3>Policy</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Type</th><th>Rule</th><th>Reason</th><th></th></tr></thead>
+    <tbody>
+    {% for r in s.policy.shell_deny %}<tr><td>{{ decision('deny') }}</td><td class="mono small wrap">{{ r.pattern }}</td><td class="small">{{ r.reason }}</td><td>{% if r.locked %}<span class="badge badge-warn">org-locked</span>{% endif %}</td></tr>{% endfor %}
+    {% for r in s.policy.shell_ask %}<tr><td>{{ decision('ask') }}</td><td class="mono small wrap">{{ r.pattern }}</td><td class="small">{{ r.reason }}</td><td>{% if r.locked %}<span class="badge badge-warn">org-locked</span>{% endif %}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <dl class="kv mt">
+    <dt>Protected paths</dt><dd class="mono small">{{ s.policy.protected_paths|join(', ') or '-' }}</dd>
+    <dt>Read-only paths</dt><dd class="mono small">{{ s.policy.readonly_paths|join(', ') or '-' }}</dd>
+    <dt>Approved MCP servers</dt><dd class="mono small">{{ s.policy.mcp_allow|join(', ') if s.policy.mcp_allow is not none else 'all configured' }}</dd>
+    <dt>On hook failure</dt><dd>{{ 'Block (fail closed)' if s.policy.fail_closed else 'Allow (fail open)' }}</dd>
+    <dt>Model roles</dt><dd class="small">{% for name, per in s.profiles.items() %}<div><strong>{{ name }}</strong>: <span class="muted">{% for t, m in per.items() %}{{ t }}={{ m }}{{ ', ' if not loop.last }}{% endfor %}</span></div>{% endfor %}</dd>
+  </dl>
+</div>
+
+<div class="card"><h3>Portability report</h3>
+  <p class="muted small">{{ ok_count }} items map 1:1 across harnesses. These need attention:</p>
+  {% if issues %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Harnesses</th><th>Status</th><th>Item</th><th>Note</th></tr></thead>
+    <tbody>{% for (status, item, note), targets in issues.items() %}<tr><td class="small">{{ targets|join(', ') }}</td><td><span class="badge b-{{ status }}">{{ 'check' if status == 'degraded' else 'not added' }}</span></td><td>{{ item }}</td><td class="small wrap">{{ note }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">Everything maps 1:1.</p>{% endif %}
+</div>
+
+<div class="card"><h3>Versions</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Version</th><th>Digest</th><th>Source</th><th>Published by</th><th>When</th></tr></thead>
+    <tbody>{% for v in versions %}<tr><td>v{{ v.number }}</td><td class="mono small">{{ v.digest[:16] }}</td><td class="small mono">{{ v.source.git_commit[:10] if v.source.git_commit else '-' }} {{ v.source.git_branch or '' }}</td><td class="small">{{ v.uploaded_by }}</td><td>{{ when(v.created_at) }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endif %}
+{% if auth.role == 'owner' %}
+<div class="card">
+  <h3>Danger zone</h3>
+  <form method="post" action="/app/brains/{{ brain.slug }}/delete" class="row" data-confirm="Delete this brain and all its versions?">
+    {{ csrf_field() }}
+    <input type="text" name="confirm" placeholder="type {{ brain.slug }} to confirm" class="grow">
+    <button class="btn btn-danger">Delete brain</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

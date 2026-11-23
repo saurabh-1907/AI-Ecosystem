@@ -1,0 +1,36 @@
+{% extends "app/_layout.html" %}
+{% block page_title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Audit log</h1><p class="muted">Every hook decision from every harness, in one format.</p></div></div>
+<div class="card">
+  <form method="get" action="/app/audit" class="row">
+    <select name="harness"><option value="">All harnesses</option>{% for h in harnesses %}<option value="{{ h }}" {{ 'selected' if h == harness_filter }}>{{ h }}</option>{% endfor %}</select>
+    <select name="decision"><option value="">All decisions</option>{% for d in ['allow','ask','deny'] %}<option value="{{ d }}" {{ 'selected' if d == decision_filter }}>{{ d }}</option>{% endfor %}</select>
+    <select name="days">{% for d in [1,7,30,90] %}<option value="{{ d }}" {{ 'selected' if d == days }}>Last {{ d }} day{{ 's' if d > 1 }}</option>{% endfor %}</select>
+    <button class="btn">Filter</button>
+  </form>
+</div>
+<div class="grid g2">
+  <div class="card"><h3>By harness</h3>
+    {% if table %}<div class="table-wrap"><table><thead><tr><th>Harness</th><th>Allowed</th><th>Approval</th><th>Blocked</th></tr></thead>
+    <tbody>{% for h, c in table.items() %}<tr><td>{{ h }}</td><td>{{ c.allow }}</td><td>{{ c.ask }}</td><td>{{ c.deny }}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<p class="muted">No events in this period.</p>{% endif %}
+  </div>
+  <div class="card"><h3>Daily volume</h3>
+    <div class="bars">{% for day, (n, blocked) in daily.items() %}<div class="bar-row"><span class="small">{{ day[5:] }}</span><div class="bar"><span class="{{ wclass(n, peak) }}"></span></div><span class="right small">{{ n }}{% if blocked %} <span class="badge b-deny">{{ blocked }}</span>{% endif %}</span></div>{% endfor %}</div>
+  </div>
+</div>
+<div class="card">
+  <h3>Send events from every harness</h3>
+  <p class="muted small">The hook runtime posts each decision when these are set (token with the <code>audit</code> scope):</p>
+<pre><code>export BRAIN_AUDIT_URL={{ settings.base_url }}/api/v1/audit
+export BRAIN_AUDIT_TOKEN=ebk_...</code></pre>
+</div>
+{% if rows %}
+<div class="table-wrap"><table>
+  <thead><tr><th>When</th><th>Harness</th><th>Event</th><th>Tool</th><th>Detail</th><th>Decision</th><th>Reason</th><th>Who</th></tr></thead>
+  <tbody>{% for e in rows %}<tr><td class="small">{{ when(e.ts) }}</td><td>{{ e.harness }}</td><td class="small">{{ e.event }}</td><td class="small">{{ e.tool }}{% if e.tool_kind %}<div class="muted">{{ e.tool_kind }}</div>{% endif %}</td>
+  <td class="mono small wrap">{{ e.command or (e.paths|join(', ')) }}</td><td>{{ decision(e.decision) }}</td><td class="small wrap">{{ e.reason }}</td><td class="small">{{ e.actor }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<div class="card empty">No events match these filters.</div>{% endif %}
+{% endblock %}

@@ -18,6 +18,41 @@ jobs:
       - run: pip install -e '.[dev]'
       - run: pytest -q
 
+  cloud-postgres:
+    # The hosted app's full test suite against a real PostgreSQL (SQLite hides type/length errors).
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: brain
+          POSTGRES_PASSWORD: brain
+          POSTGRES_DB: brain
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U brain" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e '.[dev]'
+      - run: pytest -q tests/cloud
+        env:
+          TEST_DATABASE_URL: postgresql://brain:brain@localhost:5432/brain
+
+  docker-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t enterprise-brain-cloud:ci .
+      - name: Container boots and reports healthy (SQLite smoke test)
+        run: |
+          docker run -d --name ebc -p 8000:8000 -e ENVIRONMENT=development -e BASE_URL=http://localhost:8000 \
+            -e DATABASE_URL=sqlite:////data/smoke.db enterprise-brain-cloud:ci
+          for i in $(seq 1 30); do curl -sf http://localhost:8000/healthz && exit 0; sleep 1; done
+          docker logs ebc; exit 1
+
   hook-runtime-py38:
     # The vendored hook runtime must run on old enterprise images with only a system Python.
     runs-on: ubuntu-latest

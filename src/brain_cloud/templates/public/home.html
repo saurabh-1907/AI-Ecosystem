@@ -1,0 +1,124 @@
+{% extends "public/_layout.html" %}
+{% block title %}{{ settings.site_name }}: one brain for every AI coding agent{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <span class="eyebrow">Claude Code · Codex · Gemini CLI · Cursor · OpenCode · open-weight models</span>
+    <h1>Switch AI agents <span class="grad">without losing your company's brain</span></h1>
+    <p class="lead">Write your instructions, skills, guardrails and memory once. {{ settings.site_name }} compiles them into every agent harness, enforces one policy across all of them, and keeps one audit trail, whichever vendor or model you run.</p>
+    <div class="row">
+      <a class="btn btn-primary btn-lg" href="/contact">Book a demo</a>
+      <a class="btn btn-lg" href="/docs">Read the docs</a>
+    </div>
+    <div class="harness-strip" aria-label="Supported harnesses">
+      <span>Claude Code</span><span>OpenAI Codex</span><span>Gemini CLI</span><span>Cursor</span><span>OpenCode</span><span>vLLM · Ollama · LiteLLM</span>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-head">
+      <h2>Changing the model is easy. Changing the harness breaks everything.</h2>
+      <p>Every agent harness keeps instructions, hooks, subagents, permissions and memory in its own files, with its own names and semantics. When a team switches, the parts that matter most to an enterprise disappear silently.</p>
+    </div>
+    <div class="grid g3">
+      <div class="card feature"><div class="icon">!</div><h3>Guardrails vanish</h3><p>A hook that blocks force-pushes in one tool is a different file, event name and output format in the next. After a switch it never runs, or it runs and fails open.</p></div>
+      <div class="card feature"><div class="icon">?</div><h3>Knowledge is lost</h3><p>Decisions, runbooks and lessons sit in one vendor's memory store, or in someone's head, instead of somewhere every agent can reach.</p></div>
+      <div class="card feature"><div class="icon">≠</div><h3>Config drifts</h3><p>The same rule copied into five formats diverges within weeks. Model IDs are hard-coded in every agent file in every repository.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="how">
+  <div class="container split">
+    <div>
+      <h2>One brain, many bodies</h2>
+      <p class="muted">Your organisation owns a single <code>.brain/</code> folder in git. Agents and models are interchangeable bodies.</p>
+      <div class="steps stack">
+        <div class="step"><h3>Write once</h3><p class="muted">Instructions, Agent Skills, subagents, MCP servers, hooks, policy and memory, in open formats and reviewed in pull requests.</p></div>
+        <div class="step"><h3>Compile everywhere</h3><p class="muted"><code>brain compile</code> generates native files for every harness and reports exactly what mapped 1:1, what degraded, and what has no equivalent.</p></div>
+        <div class="step"><h3>Govern centrally</h3><p class="muted">One hook runtime enforces the same policy in every harness. Publish to {{ settings.site_name }} for shared memory, hosted MCP and a single audit trail.</p></div>
+      </div>
+    </div>
+    <div>
+<pre><code># .brain/policy.yaml - enforced in every harness
+policy:
+  fail_closed: true
+  shell:
+    deny:
+      - pattern: '\bgit\s+push\b.*--force(?!-with-lease)'
+        reason: force-push rewrites shared history
+    ask:
+      - pattern: '\bterraform\s+apply\b'
+        reason: infrastructure changes need approval
+  paths:
+    protected: ['.env', 'secrets/**', '**/*.pem']
+  secrets:
+    scan_prompts: true</code></pre>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Agent tries</th><th>Claude</th><th>Codex</th><th>Gemini</th><th>Cursor</th></tr></thead>
+          <tbody>
+            <tr><td><code>git push --force</code></td><td><span class="badge b-deny">deny</span></td><td><span class="badge b-deny">deny</span></td><td><span class="badge b-deny">deny</span></td><td><span class="badge b-deny">deny</span></td></tr>
+            <tr><td><code>cat .env</code></td><td><span class="badge b-deny">deny</span></td><td><span class="badge b-deny">deny</span></td><td><span class="badge b-deny">deny</span></td><td><span class="badge b-deny">deny</span></td></tr>
+            <tr><td><code>terraform apply</code></td><td><span class="badge b-ask">ask</span></td><td><span class="badge b-deny">approval</span></td><td><span class="badge b-deny">approval</span></td><td><span class="badge b-deny">approval</span></td></tr>
+            <tr><td><code>pytest -q</code></td><td><span class="badge b-allow">allow</span></td><td><span class="badge b-allow">allow</span></td><td><span class="badge b-allow">allow</span></td><td><span class="badge b-allow">allow</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt" id="features">
+  <div class="container">
+    <div class="section-head"><h2>Everything an enterprise needs to stay vendor-neutral</h2></div>
+    <div class="grid g3">
+      <div class="card feature"><div class="icon">⛨</div><h3>Universal guardrails</h3><p>One stdlib-only runtime called by every harness. It fails closed, detects tampering, and runs your existing Claude Code hooks unchanged elsewhere.</p></div>
+      <div class="card feature"><div class="icon">◎</div><h3>Organisational memory</h3><p>Decisions, runbooks and lessons stored as reviewable Markdown and served to any agent over MCP. Agent-proposed memory goes through admin review.</p></div>
+      <div class="card feature"><div class="icon">⇄</div><h3>Model roles, not model IDs</h3><p>Agents ask for <code>smart</code>, <code>fast</code> or <code>local</code>. Moving a role from one vendor to another, or to a self-hosted model, is a one-line change.</p></div>
+      <div class="card feature"><div class="icon">≡</div><h3>One audit trail</h3><p>Every tool call and decision from every harness lands in one log, with per-harness analytics and a feed of blocked actions.</p></div>
+      <div class="card feature"><div class="icon">⌁</div><h3>Hosted brain MCP</h3><p>One authenticated endpoint per brain. Every MCP-capable agent gets the same memory, skills catalogue and policy checks.</p></div>
+      <div class="card feature"><div class="icon">⊂</div><h3>Org-wide inheritance</h3><p>Repositories extend the organisation brain. Org guardrails are locked: teams can add rules, never remove them.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container split">
+    <div>
+      <h2>Built for security reviews</h2>
+      <ul class="check-list">
+        <li>SSO with any OpenID Connect provider (Google, Microsoft Entra ID, Okta), with PKCE</li>
+        <li>Two-factor authentication (TOTP) with recovery codes, enforceable per organisation</li>
+        <li>Role-based access: owner, admin, member, viewer</li>
+        <li>Scoped, expiring API tokens, stored only as hashes</li>
+        <li>Security log of every sign-in, role change and token</li>
+        <li>Strict CSP, HSTS, CSRF protection, secure session cookies</li>
+      </ul>
+      <a href="/security">How we protect your data &rarr;</a>
+    </div>
+    <div class="card">
+      <h3>Connect any harness in one line</h3>
+<pre><code>claude mcp add --transport http brain \
+  {{ settings.base_url }}/mcp/&lt;org&gt;/&lt;brain&gt; \
+  --header "Authorization: Bearer $BRAIN_TOKEN"</code></pre>
+      <p class="small muted">Codex, Gemini CLI, Cursor and OpenCode use the same URL in their own MCP configs.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="cta-band">
+      <h2>Stop rewriting your AI setup every time the market moves</h2>
+      <p>Import your current Claude Code setup in minutes and run it on every harness.</p>
+      <div class="row center">
+        <a class="btn btn-primary btn-lg" href="/contact">Book a demo</a>
+        <a class="btn btn-lg" href="/docs/06-cloud-deployment">Self-host it</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

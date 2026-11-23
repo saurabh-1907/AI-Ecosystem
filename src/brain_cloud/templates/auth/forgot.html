@@ -1,0 +1,12 @@
+{% extends "auth/_layout.html" %}
+{% block title %}Reset password · {{ settings.site_name }}{% endblock %}
+{% block card %}
+<h1>Reset your password</h1>
+<p class="muted small">We'll email you a link to choose a new password.</p>
+<form method="post" action="/forgot-password">
+  {{ csrf_field() }}
+  <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" required autocomplete="email" autofocus></div>
+  <button class="btn btn-primary btn-block">Send reset link</button>
+</form>
+{% endblock %}
+{% block below %}<p class="center small"><a href="/login">Back to sign in</a></p>{% endblock %}

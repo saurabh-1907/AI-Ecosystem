@@ -1,0 +1,10 @@
+{% extends "public/_layout.html" %}
+{% block title %}{{ title }} · Docs · {{ settings.site_name }}{% endblock %}
+{% block content %}
+<div class="container docs">
+  <nav aria-label="Documentation">
+    {% for key, label in nav %}<a href="/docs/{{ key }}" class="{{ 'active' if key == slug }}">{{ label }}</a>{% endfor %}
+  </nav>
+  <article class="prose">{{ html | safe }}</article>
+</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="site-header">
+  <div class="container">
+    <a class="logo" href="/"><span class="logo-mark" aria-hidden="true"></span>{{ settings.site_name }}</a>
+    <button class="btn btn-sm menu-toggle" data-toggle="site-nav" aria-label="Menu">Menu</button>
+    <nav class="nav" id="site-nav">
+      <a href="/#how" >How it works</a>
+      <a href="/#features">Features</a>
+      <a href="/docs" class="{{ 'active' if page == 'docs' }}">Docs</a>
+      <a href="/security" class="{{ 'active' if page == 'security' }}">Security</a>
+      <a href="/contact" class="{{ 'active' if page == 'contact' }}">Contact</a>
+      <div class="nav-cta">
+        {% if viewer %}
+          <a class="btn btn-primary btn-sm" href="/app">Open dashboard</a>
+        {% else %}
+          <a href="/login">Sign in</a>
+          <a class="btn btn-primary btn-sm" href="/contact">Book a demo</a>
+        {% endif %}
+      </div>
+    </nav>
+  </div>
+</header>
+<main>
+  {% if flash %}<div class="container">{{ flash_box(flash) }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <div>
+      <a class="logo" href="/"><span class="logo-mark" aria-hidden="true"></span>{{ settings.site_name }}</a>
+      <p class="small">One brain for every AI coding agent.</p>
+    </div>
+    <div class="row">
+      <a href="/docs">Documentation</a>
+      <a href="/security">Security</a>
+      <a href="/contact">Contact</a>
+      <a href="https://github.com/saurabh-1907/AI-Ecosystem">GitHub</a>
+    </div>
+    <div class="small">&copy; {{ year }} {{ settings.site_name }}</div>
+  </div>
+</footer>
+{% endblock %}

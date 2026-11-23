@@ -1,0 +1,57 @@
+# Render Blueprint: New > Blueprint > pick this repository.
+# Creates the web service (Docker) and a managed PostgreSQL database, with HTTPS out of the box.
+services:
+  - type: web
+    name: enterprise-brain
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: enterprise-brain-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true          # random, stable across deploys
+      - key: SIGNUP_MODE
+        value: bootstrap             # first user creates the org; everyone else needs an invite
+      - key: SITE_NAME
+        value: Enterprise Brain
+      # BASE_URL defaults to Render's https URL; set it when you add a custom domain.
+      - key: BASE_URL
+        sync: false
+      - key: CONTACT_EMAIL           # where demo requests are emailed
+        sync: false
+      - key: PLATFORM_ADMIN_EMAILS   # comma-separated; can see demo requests
+        sync: false
+      # Email (required for password resets and invites). Any SMTP provider: Resend, Postmark, SendGrid, SES.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      # Single sign-on (optional): Google, Microsoft Entra ID, Okta, Auth0, Keycloak...
+      - key: OIDC_ISSUER
+        sync: false
+      - key: OIDC_CLIENT_ID
+        sync: false
+      - key: OIDC_CLIENT_SECRET
+        sync: false
+      - key: OIDC_NAME
+        sync: false
+      - key: OIDC_ALLOWED_DOMAINS
+        sync: false
+      - key: OIDC_DEFAULT_ORG
+        sync: false
+
+databases:
+  - name: enterprise-brain-db
+    databaseName: enterprise_brain
+    user: enterprise_brain

@@ -11,16 +11,29 @@ requires-python = ">=3.10"
 dependencies = ["PyYAML>=6.0"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+cloud = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "sqlalchemy>=2.0",
+  "psycopg[binary]>=3.2",
+  "jinja2>=3.1",
+  "python-multipart>=0.0.9",
+  "httpx>=0.27",
+  "segno>=1.6",
+  "markdown>=3.6",
+]
+dev = ["pytest>=8", "enterprise-brain[cloud]"]
 
 [project.scripts]
 brain = "brain.cli:main"
+brain-cloud = "brain_cloud.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
 brain = ["runtime/*.py"]
+brain_cloud = ["templates/**/*.html", "templates/*.html", "static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

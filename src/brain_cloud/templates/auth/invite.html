@@ -1,0 +1,24 @@
+{% extends "auth/_layout.html" %}
+{% block title %}Join {{ org.name }} · {{ settings.site_name }}{% endblock %}
+{% block card %}
+<h1>Join {{ org.name }}</h1>
+<p class="muted">You've been invited as <strong>{{ invite.role }}</strong> ({{ invite.email }}).</p>
+{{ error_box(error) }}
+{% if signed_in %}
+  {% if signed_in.email == invite.email %}
+  <form method="post" action="/invite/{{ token }}">{{ csrf_field() }}<button class="btn btn-primary btn-block">Accept invitation</button></form>
+  {% else %}
+  <div class="alert alert-warn">You're signed in as {{ signed_in.email }}. Sign out, then open this link again.</div>
+  {% endif %}
+{% elif existing %}
+  <a class="btn btn-primary btn-block" href="/login?next=/invite/{{ token }}">Sign in to accept</a>
+{% else %}
+<form method="post" action="/invite/{{ token }}">
+  {{ csrf_field() }}
+  <div class="field"><label for="name">Your name</label><input id="name" name="name" type="text" required maxlength="200" autocomplete="name"></div>
+  <div class="field"><label for="password">Choose a password</label><input id="password" name="password" type="password" required minlength="12" autocomplete="new-password"><div class="hint">At least 12 characters.</div></div>
+  <button class="btn btn-primary btn-block">Create account &amp; join</button>
+</form>
+{% if settings.oidc_enabled %}<div class="divider">or</div><a class="btn btn-block" href="/auth/oidc/start?next=/invite/{{ token }}">Continue with {{ settings.oidc_name }}</a>{% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "app/_layout.html" %}
+{% block page_title %}Overview{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ auth.org.name }}</h1><p class="muted">Your organisation's brain across every agent harness.</p></div>
+  <a class="btn btn-primary" href="/app/brains">Publish a brain</a></div>
+<div class="grid g4">
+  <div class="card stat"><div class="num">{{ brains|length }}</div><div class="lbl">Brains</div></div>
+  <div class="card stat"><div class="num">{{ events }}</div><div class="lbl">Agent events, last 7 days</div></div>
+  <div class="card stat"><div class="num">{{ blocks }}</div><div class="lbl">Blocked or held for approval</div></div>
+  <div class="card stat"><div class="num">{{ pending }}</div><div class="lbl">Memory proposals to review</div></div>
+</div>
+<div class="grid g2 mt">
+  <div class="card">
+    <h3>Getting started</h3>
+    <ul class="checklist">
+      {% for label, done, href in steps %}
+      <li><a href="{{ href }}">{{ label }}</a>{% if done %}<span class="done">✓ Done</span>{% else %}<span class="muted small">To do</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Activity by harness (7 days)</h3>
+    {% if harnesses %}
+    <div class="bars">
+      {% set peak = harnesses[0][1] %}
+      {% for h, n in harnesses %}
+      <div class="bar-row"><span>{{ h or 'unknown' }}</span><div class="bar"><span class="{{ wclass(n, peak) }}"></span></div><span class="right">{{ n }}</span></div>
+      {% endfor %}
+    </div>
+    {% else %}<p class="muted">No audit events yet. Point <code>BRAIN_AUDIT_URL</code> at this workspace (see <a href="/app/audit">Audit log</a>).</p>{% endif %}
+  </div>
+</div>
+<div class="card">
+  <div class="row between"><h3>Recent blocked actions</h3><a class="small" href="/app/audit?decision=deny">View all</a></div>
+  {% if recent %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>When</th><th>Harness</th><th>Action</th><th>Decision</th><th>Reason</th></tr></thead>
+    <tbody>{% for e in recent %}<tr><td>{{ when(e.ts) }}</td><td>{{ e.harness }}</td><td class="wrap mono small">{{ e.command or e.tool or e.event }}</td><td>{{ decision(e.decision) }}</td><td class="wrap small">{{ e.reason }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">Nothing blocked yet.</p>{% endif %}
+</div>
+{% endblock %}

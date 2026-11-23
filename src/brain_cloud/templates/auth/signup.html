@@ -1,0 +1,22 @@
+{% extends "auth/_layout.html" %}
+{% block title %}Create your organisation · {{ settings.site_name }}{% endblock %}
+{% block card %}
+{% if not allowed %}
+<h1>Invitation required</h1>
+<p class="muted">Accounts on this deployment are created by invitation. Ask an administrator to invite you{% if settings.oidc_enabled %}, or sign in with {{ settings.oidc_name }}{% endif %}.</p>
+<a class="btn btn-block" href="/login">Back to sign in</a>
+{% else %}
+<h1>Create your organisation</h1>
+<p class="muted small">You'll be the owner and can invite your team afterwards.</p>
+{{ error_box(error) }}
+<form method="post" action="/signup">
+  {{ csrf_field() }}
+  <div class="field"><label for="name">Your name</label><input id="name" name="name" type="text" required maxlength="200" autocomplete="name" value="{{ values.name or '' }}"></div>
+  <div class="field"><label for="email">Work email</label><input id="email" name="email" type="email" required autocomplete="email" value="{{ values.email or '' }}"></div>
+  <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required minlength="12" autocomplete="new-password"><div class="hint">At least 12 characters. A passphrase works well.</div></div>
+  <div class="field"><label for="org_name">Organisation name</label><input id="org_name" name="org_name" type="text" required maxlength="200" autocomplete="organization" value="{{ values.org_name or '' }}"></div>
+  <button class="btn btn-primary btn-block">Create organisation</button>
+</form>
+{% endif %}
+{% endblock %}
+{% block below %}<p class="center small muted">Already have an account? <a href="/login">Sign in</a></p>{% endblock %}

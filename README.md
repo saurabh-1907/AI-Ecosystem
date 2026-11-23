@@ -36,7 +36,7 @@ MCP, AGENTS.md and Agent Skills standardised the edges. Hooks, subagents, permis
 * **Model roles.** Agents ask for `smart`, `fast`, `deep` or `local`. One file maps roles to vendors, so swapping a model is a one-line diff, and the gateway target serves the same roles to any OpenAI-compatible client.
 * **Org inheritance.** `extends: [../acme-org]`. Org guardrails are locked: repositories can add rules but never remove them.
 
-[Architecture →](docs/02-architecture.md) · [Capability matrix →](docs/03-capability-matrix.md) · [Where to deploy →](docs/04-deployment-options.md) · [Roadmap →](docs/05-roadmap.md)
+[Architecture →](docs/02-architecture.md) · [Capability matrix →](docs/03-capability-matrix.md) · [Where to deploy →](docs/04-deployment-options.md) · [Deploy Brain Cloud →](docs/06-cloud-deployment.md) · [Roadmap →](docs/05-roadmap.md)
 
 ## Quickstart
 
@@ -53,6 +53,35 @@ brain mcp                        # (harnesses start this themselves via their MC
 ```
 
 Now open the repository in Claude Code, Codex, Gemini CLI, Cursor or OpenCode. Every one of them gets the same instructions, skills, subagents, MCP servers, guardrails and memory.
+
+## Brain Cloud: the hosted website, dashboard and MCP
+
+`src/brain_cloud` is a production web app built on the same core. It's one Docker container plus PostgreSQL.
+
+* **Public website:** landing page, docs, security page and a demo-request form.
+* **Authentication:**
+  * email and password with scrypt hashing and lockout
+  * TOTP two-factor with recovery codes, enforceable per organisation
+  * single sign-on through Google, Microsoft Entra ID, Okta or any OpenID Connect provider (PKCE)
+  * roles (owner, admin, member, viewer), invitations and a security log
+* **Dashboard:**
+  * published brains with their portability report
+  * memory search and review of what agents propose
+  * a cross-harness audit log with per-harness analytics
+  * scoped, expiring API tokens
+* **Hosted MCP:** `/mcp/<org>/<brain>` gives every harness the same memory, skills and policy checks.
+* **Hardening:** strict CSP (no inline JS or CSS), HSTS, CSRF, `__Host-` cookies.
+
+| Website | Dashboard |
+| --- | --- |
+| ![Website](docs/images/website.png) | ![Dashboard](docs/images/dashboard.png) |
+
+**Deploy it:** use one-click Render ([`render.yaml`](render.yaml)), your own server with automatic HTTPS ([`deploy/vps`](deploy/vps)), or Cloud Run, App Runner or Container Apps. Step-by-step guide: **[docs/06-cloud-deployment.md](docs/06-cloud-deployment.md)**.
+
+```bash
+brain publish --url https://brain.yourcompany.com --slug my-service   # CI: push the brain
+brain memory pull                                                      # bring approved memory back into git
+```
 
 ## The same guardrail in every harness
 
@@ -96,6 +125,7 @@ Generated and committed: `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.mcp.json`, `.co
 | `brain report` / `brain matrix` | per-item fidelity / cross-harness capability matrix |
 | `brain mcp [--http HOST:PORT] [--readonly]` | serve the brain over MCP |
 | `brain memory search ...` / `brain memory add --title ...` | organisational memory from the terminal |
+| `brain export DIR` / `brain publish` / `brain memory pull` | flatten the brain / push it to Brain Cloud / pull approved memory |
 | `brain audit` | cross-harness audit summary |
 | `brain doctor` | installed harnesses, drift, and runtime checks |
 
@@ -103,16 +133,19 @@ Generated and committed: `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.mcp.json`, `.co
 
 ```
 src/brain/            loader, compiler, targets/ (one adapter per harness), runtime/brain_hook.py,
-                      mcp_server.py, memory.py, importers/claude.py, cli.py
+                      mcp_server.py, memory.py, exporter.py, importers/claude.py, cli.py
+src/brain_cloud/      hosted website + dashboard + API + hosted MCP (FastAPI, SQLAlchemy, Jinja)
+Dockerfile, render.yaml, deploy/vps/   production deployment (Render blueprint, Docker + Caddy + Postgres)
 examples/acme-org/       organisation brain (locked policy, model roles, org skills and memory)
 examples/acme-platform/  repository brain that extends it, plus all generated harness files
 docs/                 research, architecture, capability matrix, deployment options, roadmap
 deploy/               Dockerfile (hosted brain MCP) and docker-compose (brain MCP + LiteLLM + Ollama)
-tests/                126 tests: every harness payload shape, policy parity, drift, import, MCP
+tests/                151 tests: harness payloads, policy parity, drift, import, MCP, and the cloud app
+                      (auth, 2FA, SSO, CSRF, RBAC, tenant isolation, uploads), on SQLite and PostgreSQL
 ```
 
 ## Status and limits
 
-* **v0.1, working and tested** (`pytest`: 126 passing). The native file formats and hook contracts were checked against each vendor's documentation as of November 2026. The [capability matrix](docs/03-capability-matrix.md) lists which details are lower-confidence.
+* **Working and tested** (`pytest`: 151 passing; the cloud suite also runs against PostgreSQL in CI). The native file formats and hook contracts were checked against each vendor's documentation as of November 2026. The [capability matrix](docs/03-capability-matrix.md) lists which details are lower-confidence.
 * **Not yet run end to end against the live CLIs.** That needs API keys and is the first roadmap item (gated conformance CI).
 * **Hooks are a guardrail, not a sandbox.** Every vendor says the same. Pair the brain with OS or container sandboxing and least-privilege credentials.

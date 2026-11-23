@@ -1,0 +1,10 @@
+.git
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.venv
+*.egg-info
+examples/**/.brain/audit
+examples/**/.brain/.index
+tests
+.github

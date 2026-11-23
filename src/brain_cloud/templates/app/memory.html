@@ -1,0 +1,43 @@
+{% extends "app/_layout.html" %}
+{% block page_title %}Memory{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Organisational memory</h1><p class="muted">Decisions, facts, runbooks and lessons that every agent can recall, whichever harness it runs in.</p></div></div>
+
+{% if proposals %}
+<div class="card">
+  <h3>Waiting for review <span class="badge badge-warn">{{ proposals|length }}</span></h3>
+  <p class="muted small">Proposed by agents through the hosted MCP endpoint. Approved entries are searchable straight away; <code>brain memory pull</code> commits them to git.</p>
+  {% for p in proposals %}
+  <div class="card">
+    <div class="row between"><div><strong>{{ p.title }}</strong> <span class="badge">{{ p.kind }}</span> <span class="small muted">{{ p.brain.slug }} · {{ p.proposed_by }} · {{ when(p.created_at) }}</span></div>
+    {% if auth.can('admin') %}
+    <div class="row">
+      <form method="post" action="/app/memory/proposals/{{ p.id }}/approve" class="inline">{{ csrf_field() }}<button class="btn btn-sm btn-primary">Approve</button></form>
+      <form method="post" action="/app/memory/proposals/{{ p.id }}/reject" class="inline">{{ csrf_field() }}<button class="btn btn-sm btn-danger">Reject</button></form>
+    </div>{% endif %}</div>
+    <pre><code>{{ p.content }}</code></pre>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+  <form method="get" action="/app/memory" class="row">
+    {% if brains|length > 1 %}<select name="brain">{% for b, v in brains %}<option value="{{ b.slug }}" {{ 'selected' if chosen and b.slug == chosen.slug }}>{{ b.name }}</option>{% endfor %}</select>{% endif %}
+    <input type="search" name="q" value="{{ q }}" placeholder="Search memory, e.g. 'retries idempotency'" class="grow">
+    <button class="btn btn-primary">Search</button>
+  </form>
+</div>
+{% if not chosen %}<div class="alert alert-info">Publish a brain to see its memory here.</div>{% endif %}
+{% set items = results if q else entries %}
+{% if chosen and items %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Title</th><th>Kind</th><th>Tags</th><th>Source</th></tr></thead>
+  <tbody>{% for m in items %}<tr><td><strong>{{ m.title }}</strong>{% if m.pin %} <span class="badge badge-brand">pinned</span>{% endif %}<div class="small muted">{{ m.body[:220] }}{{ '…' if m.body|length > 220 }}</div></td><td><span class="badge">{{ m.kind }}</span></td><td class="small">{{ m.tags|join(', ') }}</td><td class="small muted">{{ m.origin if m.origin != 'local' else 'repo' }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% elif chosen and q %}<p class="muted">No memory matches “{{ q }}”.</p>{% endif %}
+{% if approved %}
+<div class="card"><h3>Approved, not yet in git</h3>
+  <ul>{% for p in approved %}<li><strong>{{ p.title }}</strong> <span class="small muted">({{ p.kind }}, approved by {{ p.reviewed_by }})</span></li>{% endfor %}</ul>
+</div>{% endif %}
+{% endblock %}
