@@ -1,0 +1,26 @@
+# Organisation guardrails. Inherited rules are LOCKED: repositories can add rules, never remove these.
+policy:
+  fail_closed: true
+  shell:
+    deny:
+      - pattern: '\brm\s+-[a-zA-Z]*r[a-zA-Z]*\s+(/|~|\$HOME)(\s|$)'
+        reason: recursive delete of a root or home directory
+      - pattern: '\bgit\s+push\b.*(--force(?!-with-lease)|\s-f\b)'
+        reason: force-push rewrites shared history; use --force-with-lease on your own branch
+      - pattern: '\b(curl|wget)\b[^|]*\|\s*(ba|z)?sh\b'
+        reason: piping remote scripts into a shell
+      - pattern: '\bkubectl\b.*\b--context[= ]prod'
+        reason: direct production cluster access goes through the deploy pipeline
+    ask:
+      - pattern: '\bterraform\s+(apply|destroy)\b'
+        reason: infrastructure changes need a human approval
+      - pattern: '\b(npm|pnpm|yarn)\s+publish\b'
+        reason: publishing packages needs a human approval
+  paths:
+    protected: ['.env', '.env.*', '**/*.pem', '**/*.key', '**/id_rsa*', 'secrets/**']
+    protect_generated: true
+  secrets:
+    scan_prompts: true
+    patterns:
+      - pattern: 'acme_live_[A-Za-z0-9]{24,}'
+        reason: Acme production API key

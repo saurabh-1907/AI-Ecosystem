@@ -1,0 +1,34 @@
+# Local reference stack: brain MCP (read-only, hosted mode) + model gateway (+ optional local model).
+#   BRAIN_MCP_TOKEN=change-me LITELLM_MASTER_KEY=sk-change-me docker compose -f deploy/docker-compose.yml up
+#   docker compose -f deploy/docker-compose.yml --profile local up   # adds Ollama for the `local` profile
+services:
+  brain-mcp:
+    build: { context: .., dockerfile: deploy/Dockerfile }
+    environment:
+      BRAIN_MCP_TOKEN: ${BRAIN_MCP_TOKEN:?set BRAIN_MCP_TOKEN}
+    volumes:
+      - ../examples/acme-platform:/brain-repo/acme-platform:ro
+      - ../examples/acme-org:/brain-repo/acme-org:ro
+    command: ["brain", "--root", "/brain-repo/acme-platform", "mcp", "--http", "0.0.0.0:8765", "--readonly"]
+    ports: ["8765:8765"]
+
+  gateway:
+    image: ghcr.io/berriai/litellm:main-stable
+    command: ["--config", "/config/litellm.config.yaml", "--port", "4000"]
+    volumes:
+      - ../examples/acme-platform/.brain/runtime/gateway:/config:ro
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?set LITELLM_MASTER_KEY}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    ports: ["4000:4000"]
+
+  ollama:
+    profiles: ["local"]
+    image: ollama/ollama:latest
+    volumes: ["ollama:/root/.ollama"]
+    ports: ["11434:11434"]
+
+volumes:
+  ollama: {}

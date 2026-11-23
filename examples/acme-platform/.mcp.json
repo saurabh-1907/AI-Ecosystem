@@ -1,0 +1,27 @@
+{
+  "mcpServers": {
+    "brain": {
+      "command": "brain",
+      "args": [
+        "mcp"
+      ]
+    },
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer ${GITHUB_TOKEN}"
+      }
+    },
+    "postgres-readonly": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-postgres"
+      ],
+      "env": {
+        "DATABASE_URL": "${READONLY_DATABASE_URL}"
+      }
+    }
+  }
+}

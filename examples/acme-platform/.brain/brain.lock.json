@@ -1,0 +1,375 @@
+{
+  "generator": "enterprise-brain 0.1.0",
+  "digest": "c4795ed892d6ed3817d138816f531b059ab623b071e62cf2489019f266b7cd07",
+  "files": {
+    ".agents/skills/code-review/SKILL.md": {
+      "sha256": "8b7b2ba4f0fbf9f490c617d741692509c880f0b63dc07c3a6dbf730bef41a76a",
+      "targets": [
+        "codex",
+        "gemini",
+        "cursor",
+        "opencode"
+      ]
+    },
+    ".agents/skills/db-migration/SKILL.md": {
+      "sha256": "5e29453ee7a29beabb6ac6b87a6ed0a56ac65709f20ec7ced4ffa183526d9d92",
+      "targets": [
+        "codex",
+        "gemini",
+        "cursor",
+        "opencode"
+      ]
+    },
+    ".agents/skills/db-migration/scripts/backfill_template.py": {
+      "sha256": "4a14cb4539d3035b37ba30cfcdfc3038cbe9d04ffaeb013f7b47e53452b650e8",
+      "targets": [
+        "codex",
+        "gemini",
+        "cursor",
+        "opencode"
+      ]
+    },
+    ".agents/skills/db-migration/scripts/check_migration.py": {
+      "sha256": "05070aa657d473d065b25d1dcb543d307e8b8c8e3a95c879e1fe84658d7f67fa",
+      "targets": [
+        "codex",
+        "gemini",
+        "cursor",
+        "opencode"
+      ]
+    },
+    ".agents/skills/incident-postmortem/SKILL.md": {
+      "sha256": "4177ea554c2841de98927c80d494988da4ef5a95de277b7c8e100f7cb0cbfe59",
+      "targets": [
+        "codex",
+        "gemini",
+        "cursor",
+        "opencode"
+      ]
+    },
+    ".agents/skills/incident-postmortem/template.md": {
+      "sha256": "c6107ef9771e5efa00c5e08a2b7816cabc91a2619f4e60526fc78727648f6784",
+      "targets": [
+        "codex",
+        "gemini",
+        "cursor",
+        "opencode"
+      ]
+    },
+    ".agents/skills/release-notes/SKILL.md": {
+      "sha256": "41bd0273f8c6436dcc195d5dd20b06caa251e5edb73aa33ef95414ce40c554d3",
+      "targets": [
+        "codex",
+        "gemini",
+        "cursor",
+        "opencode"
+      ]
+    },
+    ".agents/skills/release-notes/agents/openai.yaml": {
+      "sha256": "74b34d2169b99df781497cc15ed680855f666d5365c8d95a7568e7221205ecdd",
+      "targets": [
+        "codex"
+      ]
+    },
+    ".brain/runtime/brain_hook.py": {
+      "sha256": "84de63c0bfc0705a8915ec8ced14e528d1f886b14f7a0351af9198ad3b098674",
+      "targets": [
+        "runtime"
+      ]
+    },
+    ".brain/runtime/bundle.json": {
+      "sha256": "6a161d1755aecd65d5b12317852d99556993b3b83bd4310b259f5b063caa4f8e",
+      "targets": [
+        "runtime"
+      ]
+    },
+    ".brain/runtime/gateway/README.md": {
+      "sha256": "0e5b372819e6a3a7c34164d385698bd177318076854fff682dabd0d83f4831d0",
+      "targets": [
+        "gateway"
+      ]
+    },
+    ".brain/runtime/gateway/litellm.config.yaml": {
+      "sha256": "a05232da5d8af55cc9378b8ca19d4279bf35c4410434c0e15773f34217b623c1",
+      "targets": [
+        "gateway"
+      ]
+    },
+    ".claude/agents/explorer-local.md": {
+      "sha256": "689ebc8d2e0f9191d4131aca6c5cbb85bda556d593815cbdd7c22a147d89026b",
+      "targets": [
+        "claude"
+      ]
+    },
+    ".claude/agents/reviewer.md": {
+      "sha256": "d93901c5f690ee390d17c9e85a2eff8751edbf70d56d97d2749f3e0a932aa306",
+      "targets": [
+        "claude"
+      ]
+    },
+    ".claude/agents/test-runner.md": {
+      "sha256": "7617a10ceeb53d49d125d0427ad0675e2962fda273d8bcd5b9cf1405251c701d",
+      "targets": [
+        "claude"
+      ]
+    },
+    ".claude/settings.json": {
+      "sha256": "d3fe3266e29bae8cccac63b5ba92cb14a04be813c026270b4dd32a289f293e5e",
+      "targets": [
+        "claude"
+      ]
+    },
+    ".claude/skills/code-review/SKILL.md": {
+      "sha256": "33e7df0d362346e87a5609b36c9b9cdcbfbb32c5319e8bb914947c1ba8bc5e0a",
+      "targets": [
+        "claude"
+      ]
+    },
+    ".claude/skills/db-migration/SKILL.md": {
+      "sha256": "7b6f7a44c38a0f7ac3af9fea1345cbff4bbc7dd180ccd9fc32c7b8406b9021c2",
+      "targets": [
+        "claude"
+      ]
+    },
+    ".claude/skills/db-migration/scripts/backfill_template.py": {
+      "sha256": "4a14cb4539d3035b37ba30cfcdfc3038cbe9d04ffaeb013f7b47e53452b650e8",
+      "targets": [
+        "claude"
+      ]
+    },
+    ".claude/skills/db-migration/scripts/check_migration.py": {
+      "sha256": "05070aa657d473d065b25d1dcb543d307e8b8c8e3a95c879e1fe84658d7f67fa",
+      "targets": [
+        "claude"
+      ]
+    },
+    ".claude/skills/incident-postmortem/SKILL.md": {
+      "sha256": "87cd451c3ec73685941e90faf4ff1e73f38e910797e5a686d73f25a57d82d085",
+      "targets": [
+        "claude"
+      ]
+    },
+    ".claude/skills/incident-postmortem/template.md": {
+      "sha256": "c6107ef9771e5efa00c5e08a2b7816cabc91a2619f4e60526fc78727648f6784",
+      "targets": [
+        "claude"
+      ]
+    },
+    ".claude/skills/release-notes/SKILL.md": {
+      "sha256": "15708c805caa1d8d8bcc7d310cf5be43c387cac761706cd70b08b5f6213d070f",
+      "targets": [
+        "claude"
+      ]
+    },
+    ".codex/agents/explorer-local.toml": {
+      "sha256": "291462a54ec06c4dcbe82702204351084a68871556c744f18c230cdede487e55",
+      "targets": [
+        "codex"
+      ]
+    },
+    ".codex/agents/reviewer.toml": {
+      "sha256": "eb2d58c30df5df272136ae18fd1a2eda4899bbed87ea67de6fca02d61fa613f0",
+      "targets": [
+        "codex"
+      ]
+    },
+    ".codex/agents/test-runner.toml": {
+      "sha256": "6505a580b6a4312190edc696145e6122d3dd9d6981c16b697e308946f9fd804f",
+      "targets": [
+        "codex"
+      ]
+    },
+    ".codex/config.toml": {
+      "sha256": "4c66d21ffcf99c386466404f13f4485ba1919f98112196939dd96c1b06414ae2",
+      "targets": [
+        "codex"
+      ]
+    },
+    ".codex/hooks.json": {
+      "sha256": "732cd11258ae54db4345f58e90e610260d4649dafe3f15734aa4bcafbc663a3b",
+      "targets": [
+        "codex"
+      ]
+    },
+    ".cursor/agents/explorer-local.md": {
+      "sha256": "00341c7149cd2860c90774b0209909324cb37d9d166dc2839710759201c96205",
+      "targets": [
+        "cursor"
+      ]
+    },
+    ".cursor/agents/reviewer.md": {
+      "sha256": "d13d9551ffe2c58fe552a6d38cac98ef161ba596ac80bb0c40b3019fa48a4f4c",
+      "targets": [
+        "cursor"
+      ]
+    },
+    ".cursor/agents/test-runner.md": {
+      "sha256": "e56ba742502875c0c14cca6a219dde12fbab66689caae0c502404663d4615794",
+      "targets": [
+        "cursor"
+      ]
+    },
+    ".cursor/commands/code-review.md": {
+      "sha256": "1a6908c8debd71eba21faf61f377efedd2d74cdac8e27fa250ed2d21c39034b8",
+      "targets": [
+        "cursor"
+      ]
+    },
+    ".cursor/commands/db-migration.md": {
+      "sha256": "c3225615a2df58edf68ae766821a1efed3233badc490463574243cc1ba00629a",
+      "targets": [
+        "cursor"
+      ]
+    },
+    ".cursor/commands/incident-postmortem.md": {
+      "sha256": "445790cd6624a639787ca280970450d7bc2d51b459170ad8adef7e08051c6940",
+      "targets": [
+        "cursor"
+      ]
+    },
+    ".cursor/commands/release-notes.md": {
+      "sha256": "8ffd708a78dd5abd6312fc47c0ba11365e24f2f02853b14e31a7609eab47c346",
+      "targets": [
+        "cursor"
+      ]
+    },
+    ".cursor/hooks.json": {
+      "sha256": "03a9f34f4e6daa6ad19154437beab4dd7ba2a830271b1ba9073d70dbfeed8336",
+      "targets": [
+        "cursor"
+      ]
+    },
+    ".cursor/mcp.json": {
+      "sha256": "ef17575d1a5ab08474868ca51d4304230183154d9323e019ffe6ec7000156f58",
+      "targets": [
+        "cursor"
+      ]
+    },
+    ".gemini/agents/explorer-local.md": {
+      "sha256": "36e8eac76305afa38b4589b4586ec5a9cffc3518a5c986d9091c3f86006b9aaf",
+      "targets": [
+        "gemini"
+      ]
+    },
+    ".gemini/agents/reviewer.md": {
+      "sha256": "294c321c2456a86d439e361bc7d47fdc2e113fd9f1d0973278761044892c3d28",
+      "targets": [
+        "gemini"
+      ]
+    },
+    ".gemini/agents/test-runner.md": {
+      "sha256": "9fa9dec31c5717687e298be9c85f0a995f290a6948412e2859f0afd7a8477a8b",
+      "targets": [
+        "gemini"
+      ]
+    },
+    ".gemini/commands/code-review.toml": {
+      "sha256": "dd32d4f83f82d051074893a7d7ba804012d05e1443d11ea2a8acef480e660a8b",
+      "targets": [
+        "gemini"
+      ]
+    },
+    ".gemini/commands/db-migration.toml": {
+      "sha256": "85808692fd82bbce7ac340a12924f4d53b66d44123ebb0018fd225569360b07c",
+      "targets": [
+        "gemini"
+      ]
+    },
+    ".gemini/commands/incident-postmortem.toml": {
+      "sha256": "c96bd2f6ea33cfef36db38ce106091ecf89e9bf07fdd15c6cad774784f330d2e",
+      "targets": [
+        "gemini"
+      ]
+    },
+    ".gemini/commands/release-notes.toml": {
+      "sha256": "848af4326ad9c88188fe2479943db8a2900e64dc6d2bda66e37f468c9a4ce4f1",
+      "targets": [
+        "gemini"
+      ]
+    },
+    ".gemini/settings.json": {
+      "sha256": "6ef9b459acd12b2583c01b75be8da631e5cc9946d829a087ffad55d051741c76",
+      "targets": [
+        "gemini"
+      ]
+    },
+    ".mcp.json": {
+      "sha256": "83db9c16de36b1b9a0dd4d4934b39eff353cb56c8927be0ac4fd640cf9ec4246",
+      "targets": [
+        "claude"
+      ]
+    },
+    ".opencode/agents/explorer-local.md": {
+      "sha256": "53846eaba419f279a81560b98a84e29a37c93f16fd1711c1d656cbcea4f97143",
+      "targets": [
+        "opencode"
+      ]
+    },
+    ".opencode/agents/reviewer.md": {
+      "sha256": "1ce409757ede8d2d35a6bea905337f2a5facb8eec371bc30385f55e01d93ca86",
+      "targets": [
+        "opencode"
+      ]
+    },
+    ".opencode/agents/test-runner.md": {
+      "sha256": "a3a028c61f7377e0fd34bb2b2a8c4e9a59839c98ba74f420e1c78f21a6cd6c71",
+      "targets": [
+        "opencode"
+      ]
+    },
+    ".opencode/brain-overlay.md": {
+      "sha256": "f7bbcdd4db031d8c9ff5a25343c459c58c46ee3abfeef4919a6428498428d30d",
+      "targets": [
+        "opencode"
+      ]
+    },
+    ".opencode/commands/code-review.md": {
+      "sha256": "e259554730501951448ce0447e4c6e11e08c7009f22ce05d82115fc71027e84b",
+      "targets": [
+        "opencode"
+      ]
+    },
+    ".opencode/commands/db-migration.md": {
+      "sha256": "b9a774c14970428b6298e1f2b483756a65efda3f83a2392f3f4eb8eab72d36aa",
+      "targets": [
+        "opencode"
+      ]
+    },
+    ".opencode/commands/incident-postmortem.md": {
+      "sha256": "1fa2d4e1ee3395c31524d49e72965f38c1c39a043bd6c32a4bac8126363a2395",
+      "targets": [
+        "opencode"
+      ]
+    },
+    ".opencode/commands/release-notes.md": {
+      "sha256": "126482e99daeaa286ad7399883bdce7ad6c30ce159dfd5af68e63b991ed89c89",
+      "targets": [
+        "opencode"
+      ]
+    },
+    ".opencode/plugins/enterprise-brain.js": {
+      "sha256": "10809962ec3142f76da5af544666fb31abb1e80677f48c6dfabc80f7c44e9e09",
+      "targets": [
+        "opencode"
+      ]
+    },
+    "AGENTS.md": {
+      "sha256": "3f8c2d5e46eb5b0686706fb008c26821a13eaefb07fa76e07023107874ce7cd9",
+      "targets": [
+        "codex"
+      ]
+    },
+    "CLAUDE.md": {
+      "sha256": "23f1cf177e76487b3420d690dddb91360e1ff094522bf0f2b49479e76023e77f",
+      "targets": [
+        "claude"
+      ]
+    },
+    "opencode.json": {
+      "sha256": "0a019a55e5d924da871e30de74c285de7e7a79f89d858bbf2d05a76d168ce5ce",
+      "targets": [
+        "opencode"
+      ]
+    }
+  }
+}
